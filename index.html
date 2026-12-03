@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Stickman Weapon Master - V5 動作區分版</title>
+<title>Stickman Weapon Master - V8 獨立動作與特效版</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body {
@@ -200,8 +200,11 @@ class Stickman {
     this.hasHitThisSwing = false;
     this.shakeTimer = 0;
     
-    // [動作標籤] 記錄當前攻擊類型：Normal(普通)、Horizontal(橫揮)、Vertical(直劈)、JumpAttack(跳斬)
+    // 用於記錄當前攻擊類型
     this.currentAttackType = "Normal";
+    
+    // 用於殘影特效 (紀錄上一次的武器座標)
+    this.lastWeaponPos = null;
 
     this.neckLen = 15;
     this.torsoLen = 50;
@@ -241,14 +244,15 @@ class Stickman {
       this.attackCooldown = this.weapon.speed;
       this.hasHitThisSwing = false;
       this.shakeTimer = 0;
+      this.lastWeaponPos = null; // 重置殘影
 
-      // [動作標籤] 判斷攻擊類型
+      // 判斷攻擊類型
       if (this.isJumping) {
         this.currentAttackType = "JumpAttack"; 
       } else {
-        if (this.comboCount === 1) this.currentAttackType = "Horizontal"; 
-        else if (this.comboCount === 2) this.currentAttackType = "Vertical"; 
-        else this.currentAttackType = "HeavySmash"; 
+        if (this.comboCount === 1) this.currentAttackType = "Horizontal"; // 橫砍
+        else if (this.comboCount === 2) this.currentAttackType = "Vertical"; // 直劈
+        else this.currentAttackType = "HeavySmash"; // 重擊
       }
     }
   }
@@ -325,19 +329,18 @@ class Stickman {
       shakeY = (Math.random() - 0.5) * this.shakeTimer;
     }
 
-    // [姿態標籤] 骨盆與軀幹 (Pelvis & Torso)
+    // 1. 骨盆與軀幹
     let pelvisY = this.y - this.thigh - this.shin + shakeY;
     let pelvisX = this.x + shakeX;
     let crouch = 0;
     if (this.style === 'heavy') crouch = 10;
-    if (this.isDefending) crouch += 8; // [動作標籤] 防禦時下蹲
+    if (this.isDefending) crouch += 8;
     pelvisY += crouch;
 
     let torsoAngle = 0;
     if (this.style === 'heavy') torsoAngle = 0.15 * f;
-    if (this.isDefending) torsoAngle = -0.3 * f; // [動作標籤] 防禦時後仰
+    if (this.isDefending) torsoAngle = -0.3 * f;
     if (this.isAttacking) {
-      // [動作標籤] 根據攻擊類型改變軀幹角度
       if (this.currentAttackType === "Horizontal") torsoAngle = (this.attackPhase === 1 ? -0.2 : 0.4) * f;
       else if (this.currentAttackType === "Vertical") torsoAngle = (this.attackPhase === 1 ? -0.4 : 0.6) * f;
       else if (this.currentAttackType === "HeavySmash") torsoAngle = (this.attackPhase === 1 ? -0.5 : 0.7) * f;
@@ -349,7 +352,7 @@ class Stickman {
     const headX = neckX + Math.sin(torsoAngle * 0.5) * this.neckLen;
     const headY = neckY - Math.cos(torsoAngle * 0.5) * this.neckLen;
 
-    // [動作標籤] 腿部關節 (兩腿從同一個骨盆中心出發)
+    // 2. 腿部
     const legSwing = (Math.abs(this.vx) > 0.5 && !this.isJumping) ? Math.sin(this.walkCycle) * 0.6 : 0;
     let lThighAngle = 0, lShinAngle = 0;
     let rThighAngle = 0, rShinAngle = 0;
@@ -358,7 +361,6 @@ class Stickman {
       lThighAngle = 0.6; lShinAngle = 1.2;
       rThighAngle = -0.3; rShinAngle = 0.2;
     } else if (Math.abs(this.vx) > 0.5) {
-      // [動作標籤] 走路時大腿前後擺動，小腿向後彎曲
       lThighAngle = legSwing;
       lShinAngle = Math.max(0, -legSwing) * 1.5; 
       rThighAngle = -legSwing;
@@ -370,7 +372,6 @@ class Stickman {
 
     let lStep = 0, rStep = 0;
     if (this.isAttacking && this.attackPhase === 2) {
-      // [動作標籤] 攻擊時踏出弓箭步
       lStep = 15 * f; rStep = -10 * f;
     }
 
@@ -386,49 +387,145 @@ class Stickman {
     const rAnkleX = rKneeX + Math.sin(rThighAngle - rShinAngle) * this.shin * f + rStep;
     const rAnkleY = rKneeY + Math.cos(rThighAngle - rShinAngle) * this.shin;
 
-    // [動作標籤] 手臂與武器角度計算
+    // =========================================================
+    // 3. 獨立武器動作計算 (核心修改區域)
+    // =========================================================
     let frontArmAngle = 0, backArmAngle = 0.5, elbowBend = 0.4;
+    let weaponAngleOffset = 0; // 用於修正武器相對於手臂的夾角
+
     const c1 = this.attackPhase === 1, c2 = this.attackPhase === 2;
-    
+
     if (this.isAttacking) {
-      // [動作標籤] 橫揮 (Horizontal) - 手臂從側面掃過
-      if (this.currentAttackType === "Horizontal") {
-        frontArmAngle = c1 ? -1.2 : (c2 ? 1.6 : 0.6); 
-        elbowBend = c1 ? 1.5 : 0.1;
+      // -----------------------------------------------------
+      // [劍 Sword] 動作：連斬
+      // -----------------------------------------------------
+      if (this.weaponName === "Sword") {
+        if (this.currentAttackType === "Horizontal") {
+          // 第一段：橫砍 (手臂由後往前水平掃)
+          frontArmAngle = c1 ? -1.5 : (c2 ? 1.2 : 0.4);
+          elbowBend = c1 ? 1.0 : 0.2;
+          weaponAngleOffset = Math.PI / 2 * f; // 武器垂直於手臂 (水平砍)
+        } else if (this.currentAttackType === "Vertical") {
+          // 第二段：直劈 (舉高劈下)
+          frontArmAngle = c1 ? -2.0 : (c2 ? 1.0 : 0.5);
+          elbowBend = c1 ? 1.2 : 0.0;
+          weaponAngleOffset = 0; // 武器沿著手臂延伸
+        } else {
+          // 第三段：突刺 (手臂直推)
+          frontArmAngle = c1 ? -0.5 : (c2 ? 1.6 : 0.6);
+          elbowBend = c1 ? 1.8 : 0.0;
+          weaponAngleOffset = 0;
+        }
       } 
-      // [動作標籤] 直劈 (Vertical) - 手臂從上往下砸
-      else if (this.currentAttackType === "Vertical") {
-        frontArmAngle = c1 ? -2.0 : (c2 ? 1.8 : 0.8); 
-        elbowBend = c1 ? 1.5 : 0.1;
+      // -----------------------------------------------------
+      // [大砍刀/斧頭] 動作：大開大闔
+      // -----------------------------------------------------
+      else if (this.weaponName === "Huge Knife" || this.weaponName === "Axe") {
+        if (this.currentAttackType === "Horizontal") {
+          // 第一段：大範圍橫掃
+          frontArmAngle = c1 ? -1.8 : (c2 ? 1.5 : 0.5);
+          elbowBend = c1 ? 0.8 : 0.1;
+          weaponAngleOffset = Math.PI / 2 * f;
+        } else if (this.currentAttackType === "Vertical") {
+          // 第二段：舉高重劈
+          frontArmAngle = c1 ? -2.5 : (c2 ? 1.2 : 0.6);
+          elbowBend = c1 ? 1.5 : 0.0;
+          weaponAngleOffset = 0;
+        } else {
+          // 第三段：由下往上撈擊
+          frontArmAngle = c1 ? 0.8 : (c2 ? -1.8 : -0.5);
+          elbowBend = c1 ? 1.2 : 0.0;
+          weaponAngleOffset = 0;
+        }
       }
-      // [動作標籤] 重擊 (HeavySmash) - 手臂大幅揮動
-      else if (this.currentAttackType === "HeavySmash") {
-        frontArmAngle = c1 ? -2.4 : (c2 ? 2.0 : 0.6); 
-        elbowBend = c1 ? 1.8 : 0.0;
+      // -----------------------------------------------------
+      // [巨劍] 動作：緩慢但極具破壞力
+      // -----------------------------------------------------
+      else if (this.weaponName === "Big Sword") {
+        if (this.currentAttackType === "Horizontal") {
+          // 第一段：緩慢橫掃
+          frontArmAngle = c1 ? -2.0 : (c2 ? 1.8 : 0.6);
+          elbowBend = c1 ? 0.5 : 0.0;
+          weaponAngleOffset = Math.PI / 2 * f;
+        } else if (this.currentAttackType === "Vertical") {
+          // 第二段：泰山壓頂
+          frontArmAngle = c1 ? -2.8 : (c2 ? 1.5 : 0.8);
+          elbowBend = c1 ? 1.0 : 0.0;
+          weaponAngleOffset = 0;
+        } else {
+          // 第三段：旋轉大迴旋
+          frontArmAngle = c1 ? 1.5 : (c2 ? -2.5 : -0.5);
+          elbowBend = c1 ? 1.5 : 0.0;
+          weaponAngleOffset = 0;
+        }
       }
-      // [動作標籤] 跳斬 (JumpAttack) - 空中向下劈砍
-      else if (this.currentAttackType === "JumpAttack") {
-        frontArmAngle = c1 ? -1.8 : (c2 ? 1.5 : 0.5); 
-        elbowBend = c1 ? 1.2 : 0.1;
+      // -----------------------------------------------------
+      // [長矛] 動作：極速直刺 (絕對不會往下砍)
+      // -----------------------------------------------------
+      else if (this.weaponName === "Spear") {
+        // 無論第幾段，都是刺擊，只是幅度不同
+        if (this.currentAttackType === "Horizontal") {
+          frontArmAngle = c1 ? -0.5 : (c2 ? 1.6 : 0.5);
+          elbowBend = c1 ? 1.8 : 0.0; // 收手後完全伸直
+        } else if (this.currentAttackType === "Vertical") {
+          frontArmAngle = c1 ? -0.3 : (c2 ? 1.8 : 0.5);
+          elbowBend = c1 ? 1.5 : 0.0;
+        } else {
+          frontArmAngle = c1 ? -0.8 : (c2 ? 2.0 : 0.6); // 最奮力一刺
+          elbowBend = c1 ? 2.0 : 0.0;
+        }
+        weaponAngleOffset = 0; // 矛頭與手臂同向
+      }
+      // -----------------------------------------------------
+      // [巨鐮] 動作：死神勾擊
+      // -----------------------------------------------------
+      else if (this.weaponName === "Big Sickle") {
+        if (this.currentAttackType === "Horizontal") {
+          // 第一段：由後往前大迴旋
+          frontArmAngle = c1 ? 1.2 : (c2 ? -1.8 : -0.5);
+          elbowBend = c1 ? 1.0 : 0.1;
+          weaponAngleOffset = Math.PI / 4 * f;
+        } else if (this.currentAttackType === "Vertical") {
+          // 第二段：由上往下勾
+          frontArmAngle = c1 ? -2.0 : (c2 ? 1.5 : 0.5);
+          elbowBend = c1 ? 1.2 : 0.1;
+          weaponAngleOffset = Math.PI / 4 * f;
+        } else {
+          // 第三段：死神收割 (極大迴旋)
+          frontArmAngle = c1 ? -2.5 : (c2 ? 2.0 : 0.8);
+          elbowBend = c1 ? 1.5 : 0.0;
+          weaponAngleOffset = Math.PI / 4 * f;
+        }
+      }
+      // -----------------------------------------------------
+      // [小刀] 動作：極速快刺
+      // -----------------------------------------------------
+      else if (this.weaponName === "Small Knife") {
+        frontArmAngle = c1 ? -0.2 : (c2 ? 1.2 : 0.5);
+        elbowBend = c1 ? 1.5 : 0.0;
+        weaponAngleOffset = 0;
       }
 
-      // [動作標籤] 雙持後手動作
+      // 雙持後手動作
       if (this.isDouble) {
-        if (this.currentAttackType === "Horizontal") backArmAngle = c1 ? -0.5 : (c2 ? -1.0 : 0.2);
-        else if (this.currentAttackType === "Vertical") backArmAngle = c1 ? 1.0 : (c2 ? 1.8 : 0.5); 
-        else backArmAngle = c1 ? -1.0 : (c2 ? -1.5 : -0.2);
+        if (this.comboCount === 1) backArmAngle = c1 ? 0.5 : (c2 ? -1.2 : 0.0);
+        else if (this.comboCount === 2) backArmAngle = c1 ? -1.0 : (c2 ? 1.5 : 0.5); 
+        else backArmAngle = c1 ? 1.0 : (c2 ? -1.8 : -0.2);
       } else { backArmAngle = -0.5; }
+
     } 
-    // [動作標籤] 防禦姿勢 - 武器橫舉胸前
+    // -----------------------------------------------------
+    // 非攻擊狀態
+    // -----------------------------------------------------
     else if (this.isDefending) { 
       frontArmAngle = -0.8; elbowBend = 1.8; backArmAngle = 0.8; 
+      if (this.weaponName === "Spear") { frontArmAngle = -0.2; weaponAngleOffset = Math.PI/2 * f; }
     } 
-    // [動作標籤] 走路時手臂前後擺動
     else if (Math.abs(this.vx) > 0.5) { 
       frontArmAngle = Math.sin(this.walkCycle) * 0.5; elbowBend = 0.5; backArmAngle = -Math.sin(this.walkCycle) * 0.5; 
     } 
-    // [動作標籤] 待機姿勢 (根據武器不同)
     else {
+      // 待機姿勢
       if (this.style === 'balanced') { frontArmAngle = 0.2; backArmAngle = -0.2; }
       if (this.style === 'heavy') { frontArmAngle = 0.4; backArmAngle = -0.3; }
       if (this.style === 'spear') { frontArmAngle = -0.2; backArmAngle = 0.2; }
@@ -454,39 +551,34 @@ class Stickman {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = bodyColor;
 
-    // [繪製] 後腿
+    // 畫後腿
     ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(rHipX, rHipY); ctx.lineTo(rKneeX, rKneeY); ctx.lineTo(rAnkleX, rAnkleY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(rAnkleX, rAnkleY); ctx.lineTo(rAnkleX + 14 * f, rAnkleY); ctx.stroke();
     
-    // [繪製] 後臂
+    // 畫後臂
     ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(backElbowX, backElbowY); ctx.lineTo(backHandX, backHandY); ctx.stroke();
     
-    // [繪製] 軀幹
+    // 畫軀幹
     ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(pelvisX, pelvisY); ctx.lineTo(neckX, neckY); ctx.stroke();
     
-    // [繪製] 前腿
+    // 畫前腿
     ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(lHipX, lHipY); ctx.lineTo(lKneeX, lKneeY); ctx.lineTo(lAnkleX, lAnkleY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(lAnkleX, lAnkleY); ctx.lineTo(lAnkleX + 14 * f, lAnkleY); ctx.stroke();
     
-    // [繪製] 頭部
+    // 畫頭部
     ctx.beginPath(); ctx.arc(headX, headY, this.headR, 0, Math.PI * 2); ctx.fillStyle = bodyColor; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(headX + 5 * f, headY - 4, 3, 0, Math.PI * 2); ctx.fill();
     
-    // [繪製] 前臂
+    // 畫前臂
     ctx.strokeStyle = bodyColor; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(frontElbowX, frontElbowY); ctx.lineTo(frontHandX, frontHandY); ctx.stroke();
 
-    // ================= 武器繪製 =================
-    const drawWeapon = (hx, hy, armAngle) => {
-      let wAngle = armAngle;
-      // [動作標籤] 根據攻擊類型決定武器揮舞角度
-      if (this.isAttacking) {
-        if (this.currentAttackType === "Horizontal") wAngle = (this.attackPhase === 1 ? -1.2 : 1.8) * f;
-        else if (this.currentAttackType === "Vertical") wAngle = (this.attackPhase === 1 ? -2.0 : 1.8) * f;
-        else if (this.currentAttackType === "HeavySmash") wAngle = (this.attackPhase === 1 ? -2.2 : 2.0) * f;
-        else if (this.currentAttackType === "JumpAttack") wAngle = (this.attackPhase === 1 ? -1.8 : 1.5) * f;
-      } 
-      // [動作標籤] 防禦時武器橫舉
-      else if (this.isDefending) { wAngle = Math.PI / 2 * f; }
+    // ================= 武器繪製與殘影特效 =================
+    const drawWeapon = (hx, hy, armAngle, isBackHand = false) => {
+      // 最終武器角度 = 手臂角度 + 武器修正角度
+      let wAngle = armAngle + weaponAngleOffset;
+      
+      // 如果是防禦狀態，武器強制橫置
+      if (this.isDefending) wAngle = Math.PI / 2 * f;
 
       ctx.save();
       ctx.translate(hx, hy);
@@ -495,11 +587,20 @@ class Stickman {
       
       const L = this.weapon.len;
       const w = this.weapon.width;
+
+      // 殘影特效 (只在攻擊階段的 Phase 2 顯示)
+      if (this.isAttacking && this.attackPhase === 2 && !isBackHand) {
+        ctx.fillStyle = `rgba(255, 255, 255, 0.3)`;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, L, -0.5, 0.5);
+        ctx.fill();
+      }
       
       ctx.fillStyle = this.weapon.color;
       ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
 
-      // === 武器外觀繪製 ===
+      // === 繪製武器實體 ===
       if (this.weaponName === 'Sword') {
         ctx.beginPath(); ctx.rect(-6, -w/2, 12, w); ctx.fill();
         ctx.beginPath(); ctx.rect(6, -12, 6, 24); ctx.fill();
@@ -518,22 +619,20 @@ class Stickman {
         ctx.beginPath(); ctx.rect(-8, -w/4, L, w/2); ctx.fillStyle = "#2b1d14"; ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.rect(L - 25, -w/2, 15, w); ctx.fillStyle = "#444"; ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(L - 10, -w/2); ctx.quadraticCurveTo(L + 35, -w*1.5, L + 25, -w*2); ctx.quadraticCurveTo(L + 50, 0, L + 25, w*2); ctx.quadraticCurveTo(L + 35, w*1.5, L - 10, w/2); ctx.closePath(); ctx.fillStyle = "#222"; ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(L - 5, -w/2); ctx.quadraticCurveTo(L + 30, -w*1.5, L + 20, -w*1.8); ctx.strokeStyle = "#888"; ctx.lineWidth = 2; ctx.stroke();
       } else if (this.weaponName === 'Spear') {
         ctx.beginPath(); ctx.rect(-10, -w/2, L, w); ctx.fill();
         ctx.beginPath(); ctx.moveTo(L, -8); ctx.lineTo(L + 20, 0); ctx.lineTo(L, 8); ctx.closePath(); ctx.fillStyle = '#dcdcdc'; ctx.fill(); ctx.stroke();
       } else if (this.weaponName === 'Big Sickle') {
         ctx.beginPath(); ctx.moveTo(-10, -w/2); ctx.quadraticCurveTo(L*0.3, -w*1.5, L*0.6, 0); ctx.quadraticCurveTo(L*0.8, w*1.5, L, 0); ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = w; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(L, 0); ctx.quadraticCurveTo(L + 40, -20, L + 60, -60); ctx.quadraticCurveTo(L + 40, -10, L - 10, 10); ctx.closePath(); ctx.fillStyle = "#8B0000"; ctx.fill(); ctx.strokeStyle = "#400"; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(L + 5, -5); ctx.quadraticCurveTo(L + 40, -30, L + 50, -50); ctx.strokeStyle = "#ff6666"; ctx.lineWidth = 1.5; ctx.stroke();
       }
       ctx.restore();
     };
 
-    if (this.isDouble) drawWeapon(backHandX, backHandY, backArmAngle);
-    drawWeapon(frontHandX, frontHandY, frontArmAngle);
+    if (this.isDouble) drawWeapon(backHandX, backHandY, backArmAngle, true);
+    drawWeapon(frontHandX, frontHandY, frontArmAngle, false);
 
-    // [特效標籤] 防禦光盾
+    // 防禦光盾特效
     if (this.isDefending) {
       const grad = ctx.createRadialGradient(frontHandX, frontHandY, 5, frontHandX, frontHandY, 50);
       grad.addColorStop(0, 'rgba(52, 152, 219, 0.4)');
