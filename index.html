@@ -1,457 +1,694 @@
-import tkinter as tk
-import random
-import math
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Stick Fight: Weapon Master</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+  body {
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Arial', sans-serif;
+    color: white;
+  }
+  #game-container {
+    position: relative;
+    width: 1000px;
+    height: 600px;
+    max-width: 100vw;
+    max-height: 100vh;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #87CEEB;
+    border-radius: 8px;
+  }
+  /* Menu Overlay */
+  #menu {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(44, 62, 80, 0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 8px;
+    z-index: 10;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  #menu h1 { font-size: 36px; margin-bottom: 10px; text-shadow: 2px 2px 4px #000; }
+  .menu-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .menu-box {
+    background: #34495e;
+    padding: 15px 20px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 220px;
+  }
+  .menu-box h2 { font-size: 18px; margin-bottom: 4px; }
+  .menu-box label { font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  select, input[type="color"] { padding: 4px; border-radius: 4px; border: none; font-size: 14px; }
+  input[type="checkbox"] { width: 18px; height: 18px; }
+  #start-btn {
+    margin-top: 15px;
+    padding: 12px 40px;
+    font-size: 20px;
+    font-weight: bold;
+    background: #2ecc71;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  #start-btn:hover { background: #27ae60; transform: scale(1.05); }
+  /* Touch Controls */
+  #touch-controls {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%;
+    display: none;
+    justify-content: space-between;
+    padding: 10px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .touch-group {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .touch-btn {
+    width: 65px; height: 65px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    border: 2px solid rgba(255,255,255,0.6);
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .touch-btn:active { background: rgba(255,255,255,0.6); }
+  .touch-btn.atk { background: rgba(231, 76, 60, 0.5); }
+  .touch-btn.def { background: rgba(52, 152, 219, 0.5); }
+  @media (max-width: 1000px) {
+    #touch-controls { display: flex; }
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="gameCanvas" width="1000" height="600"></canvas>
+  
+  <!-- Menu -->
+  <div id="menu">
+    <h1>⚔️ WEAPON MASTER ⚔️</h1>
+    <div class="menu-row">
+      <div class="menu-box">
+        <h2 style="color:#3498db;">PLAYER</h2>
+        <label>Weapon:
+          <select id="p-weapon">
+            <option value="Sword">Sword</option>
+            <option value="Huge Knife">Huge Knife</option>
+            <option value="Big Sword">Big Sword</option>
+            <option value="Axe">Axe</option>
+            <option value="Spear">Spear</option>
+            <option value="Big Sickle">Big Sickle</option>
+            <option value="Small Knife">Small Knife</option>
+          </select>
+        </label>
+        <label>Color:
+          <input type="color" id="p-color" value="#3498db">
+        </label>
+        <label>Double Wield:
+          <input type="checkbox" id="p-double">
+        </label>
+      </div>
+      <div class="menu-box">
+        <h2 style="color:#e74c3c;">COMPUTER</h2>
+        <label>Weapon:
+          <select id="c-weapon">
+            <option value="Sword">Sword</option>
+            <option value="Huge Knife">Huge Knife</option>
+            <option value="Big Sword">Big Sword</option>
+            <option value="Axe">Axe</option>
+            <option value="Spear">Spear</option>
+            <option value="Big Sickle">Big Sickle</option>
+            <option value="Small Knife">Small Knife</option>
+          </select>
+        </label>
+        <label>Double Wield:
+          <input type="checkbox" id="c-double">
+        </label>
+      </div>
+      <div class="menu-box">
+        <h2>DIFFICULTY</h2>
+        <label>AI Level:
+          <select id="difficulty">
+            <option value="Easy">Easy</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <button id="start-btn">START FIGHT</button>
+  </div>
 
-# --- Configuration & Constants ---
-WINDOW_WIDTH = 1000
-WINDOW_HEIGHT = 600
-GROUND_Y = 500
-GRAVITY = 1.5
-FPS = 60
+  <!-- Touch Controls (shown on small screens) -->
+  <div id="touch-controls">
+    <div class="touch-group">
+      <div class="touch-btn" data-key="a">◀</div>
+      <div class="touch-btn" data-key="d">▶</div>
+    </div>
+    <div class="touch-group">
+      <div class="touch-btn def" data-key="s">🛡️</div>
+      <div class="touch-btn" data-key="w">↑</div>
+      <div class="touch-btn atk" data-key=" ">⚔️</div>
+    </div>
+  </div>
+</div>
 
-# Weapon Definitions
-# dmg: Damage, speed: Attack Cooldown, def: Defense multiplier, range: Reach, heavy: Bool
-WEAPONS = {
-    "Sword": {"dmg": 10, "speed": 20, "def": 0.8, "range": 80, "heavy": False, "color": "silver"},
-    "Huge Knife": {"dmg": 25, "speed": 40, "def": 0.5, "range": 90, "heavy": True, "color": "gray"},
-    "Big Sword": {"dmg": 15, "speed": 30, "def": 0.7, "range": 100, "heavy": True, "color": "white"},
-    "Axe": {"dmg": 20, "speed": 35, "def": 0.6, "range": 85, "heavy": True, "color": "brown"},
-    "Spear": {"dmg": 8, "speed": 10, "def": 0.4, "range": 120, "heavy": False, "color": "gold"},
-    "Big Sickle": {"dmg": 30, "speed": 45, "def": 0.5, "range": 95, "heavy": True, "color": "darkred"},
-    "Small Knife": {"dmg": 5, "speed": 8, "def": 0.3, "range": 60, "heavy": False, "color": "silver"}
+<script>
+// ============ CONFIG ============
+const W = 1000, H = 600, GROUND_Y = 500, GRAVITY = 1.5, FPS = 60;
+
+const WEAPONS = {
+  "Sword":      { dmg: 10, speed: 20, def: 0.8, range: 80,  heavy: false, color: "silver",   len: 40, width: 4 },
+  "Huge Knife": { dmg: 25, speed: 40, def: 0.5, range: 90,  heavy: true,  color: "gray",     len: 60, width: 8 },
+  "Big Sword":  { dmg: 15, speed: 30, def: 0.7, range: 100, heavy: true,  color: "white",    len: 70, width: 6 },
+  "Axe":        { dmg: 20, speed: 35, def: 0.6, range: 85,  heavy: true,  color: "saddlebrown", len: 55, width: 8 },
+  "Spear":      { dmg: 8,  speed: 10, def: 0.4, range: 120, heavy: false, color: "gold",     len: 90, width: 3 },
+  "Big Sickle": { dmg: 30, speed: 45, def: 0.5, range: 95,  heavy: true,  color: "darkred",  len: 65, width: 7 },
+  "Small Knife":{ dmg: 5,  speed: 8,  def: 0.3, range: 60,  heavy: false, color: "silver",   len: 30, width: 3 }
+};
+
+// ============ CANVAS SETUP ============
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Responsive canvas scaling
+function resizeCanvas() {
+  const container = document.getElementById('game-container');
+  const rect = container.getBoundingClientRect();
+  const scale = Math.min(rect.width / W, rect.height / H);
+  canvas.style.width = (W * scale) + 'px';
+  canvas.style.height = (H * scale) + 'px';
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ============ STICKMAN CLASS ============
+class Stickman {
+  constructor(x, color, weaponName, isDouble, isPlayer) {
+    this.x = x;
+    this.startX = x;
+    this.y = GROUND_Y;
+    this.color = color;
+    this.weaponName = weaponName;
+    this.baseWeapon = WEAPONS[weaponName];
+    this.weapon = { ...this.baseWeapon }; // clone
+    this.isDouble = isDouble;
+    this.isPlayer = isPlayer;
+
+    this.health = 100;
+    this.maxHealth = 100;
+    if (isDouble) {
+      this.weapon.speed = Math.max(5, this.weapon.speed - 5);
+      this.weapon.dmg = Math.floor(this.weapon.dmg * 0.8);
+    }
+    this.defense = this.weapon.def;
+
+    this.facing = isPlayer ? 1 : -1;
+    this.vx = 0;
+    this.vy = 0;
+    this.isJumping = false;
+    this.isAttacking = false;
+    this.isDefending = false;
+    this.attackTimer = 0;
+    this.attackPhase = 0; // 0 idle, 1 windup, 2 strike, 3 recover
+    this.attackCooldown = 0;
+    this.hitStun = 0;
+    this.animTick = 0;
+    this.hasHitThisSwing = false;
+  }
+
+  move(dir) {
+    if (this.hitStun > 0) return;
+    if (this.isAttacking && this.attackPhase < 3) return;
+    this.vx = dir * 5;
+    this.facing = dir;
+  }
+
+  jump() {
+    if (!this.isJumping && !this.isAttacking) {
+      this.isJumping = true;
+      this.vy = -15;
+    }
+  }
+
+  attack() {
+    if (this.attackCooldown <= 0 && !this.isAttacking && this.hitStun <= 0) {
+      this.isAttacking = true;
+      this.attackPhase = 1;
+      this.attackTimer = 10;
+      this.attackCooldown = this.weapon.speed;
+      this.hasHitThisSwing = false;
+    }
+  }
+
+  defend(active) {
+    if (!this.isAttacking && this.hitStun <= 0) {
+      this.isDefending = active;
+    }
+  }
+
+  takeDamage(dmg, attackerX) {
+    if (this.isDefending) {
+      const facingAttacker = (attackerX > this.x && this.facing === 1) ||
+                             (attackerX < this.x && this.facing === -1);
+      if (facingAttacker) {
+        dmg = Math.floor(dmg * this.defense);
+        this.hitStun = 5;
+      } else {
+        this.hitStun = 15;
+      }
+    } else {
+      this.hitStun = 15;
+    }
+    this.health -= dmg;
+    if (this.health < 0) this.health = 0;
+  }
+
+  update() {
+    // Physics
+    if (this.y < GROUND_Y || this.vy < 0) {
+      this.vy += GRAVITY;
+      this.y += this.vy;
+    } else {
+      this.y = GROUND_Y;
+      this.vy = 0;
+      this.isJumping = false;
+    }
+    this.x += this.vx;
+    if (Math.abs(this.vx) > 0) this.vx *= 0.8;
+    if (Math.abs(this.vx) < 0.5) this.vx = 0;
+
+    // Boundaries
+    if (this.x < 50) this.x = 50;
+    if (this.x > W - 50) this.x = W - 50;
+
+    this.animTick++;
+
+    // Combat timers
+    if (this.attackCooldown > 0) this.attackCooldown--;
+    if (this.hitStun > 0) this.hitStun--;
+
+    if (this.isAttacking) {
+      this.attackTimer--;
+      if (this.attackTimer <= 0) {
+        if (this.attackPhase === 1) {
+          this.attackPhase = 2;
+          this.attackTimer = 5;
+        } else if (this.attackPhase === 2) {
+          this.attackPhase = 3;
+          this.attackTimer = 10;
+        } else if (this.attackPhase === 3) {
+          this.isAttacking = false;
+          this.attackPhase = 0;
+        }
+      }
+    }
+  }
+
+  checkHit(target) {
+    if (!this.isAttacking || this.attackPhase !== 2) return false;
+    if (this.hasHitThisSwing) return false;
+    const dist = Math.abs(this.x - target.x);
+    if (dist < this.weapon.range) {
+      if ((target.x > this.x && this.facing === 1) ||
+          (target.x < this.x && this.facing === -1)) {
+        this.hasHitThisSwing = true;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  draw(ctx) {
+    const bob = (!this.isJumping && Math.abs(this.vx) > 0) ? Math.sin(this.animTick * 0.2) * 2 : 0;
+    const cx = this.x, cy = this.y + bob;
+
+    // Flash red when hit
+    let bodyColor = this.color;
+    if (this.hitStun > 0 && Math.floor(this.hitStun / 3) % 2 === 0) bodyColor = '#ff0000';
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(cx, cy - 50, 10, 0, Math.PI * 2);
+    ctx.fillStyle = bodyColor;
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Body
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 40);
+    ctx.lineTo(cx, cy - 15);
+    ctx.strokeStyle = bodyColor;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Legs
+    const legOffset = (Math.abs(this.vx) > 0 && !this.isJumping) ? 10 : 0;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 15);
+    ctx.lineTo(cx - 10 - legOffset, cy);
+    ctx.moveTo(cx, cy - 15);
+    ctx.lineTo(cx + 10 + legOffset, cy);
+    ctx.strokeStyle = bodyColor;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Arms & Weapon
+    let armAngle = 0;
+    if (this.isAttacking) {
+      if (this.attackPhase === 1) armAngle = -45 * this.facing;
+      else if (this.attackPhase === 2) armAngle = 45 * this.facing;
+    }
+    const rad = armAngle * Math.PI / 180;
+    let armEndX, armEndY;
+    if (this.isAttacking || this.isDefending) {
+      armEndX = cx + 20 * Math.cos(rad) * this.facing;
+      armEndY = cy - 30 + 20 * Math.sin(rad);
+    } else {
+      armEndX = cx + 15 * this.facing;
+      armEndY = cy - 25;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 35);
+    ctx.lineTo(armEndX, armEndY);
+    ctx.strokeStyle = bodyColor;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Weapon
+    let wx = armEndX, wy = armEndY;
+    const wLen = this.weapon.len * this.facing;
+    const wWid = this.weapon.width;
+
+    if (this.isAttacking && this.attackPhase === 2) {
+      wx += 20 * this.facing;
+      wy -= 10;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.lineTo(wx + wLen, wy - Math.abs(wLen) / 2);
+    ctx.strokeStyle = this.weapon.color;
+    ctx.lineWidth = wWid;
+    ctx.stroke();
+
+    if (this.isDouble) {
+      ctx.beginPath();
+      ctx.moveTo(wx, wy + 5);
+      ctx.lineTo(wx + wLen, wy - Math.abs(wLen) / 2 + 5);
+      ctx.strokeStyle = this.weapon.color;
+      ctx.lineWidth = wWid;
+      ctx.stroke();
+    }
+
+    // Defense shield visual
+    if (this.isDefending) {
+      ctx.beginPath();
+      ctx.arc(cx, cy - 30, 30, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(52, 152, 219, 0.7)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
 }
 
-class Stickman:
-    def __init__(self, canvas, x, color, weapon_name, is_double, is_player=True):
-        self.canvas = canvas
-        self.start_x = x
-        self.x = x
-        self.y = GROUND_Y
-        self.color = color
-        self.weapon = WEAPONS[weapon_name]
-        self.weapon_name = weapon_name
-        self.is_double = is_double
-        self.is_player = is_player
-        
-        # Stats
-        self.health = 100
-        self.max_health = 100
-        self.defense = self.weapon['def']
-        if is_double:
-            self.weapon['speed'] = max(5, self.weapon['speed'] - 5) # Faster with double
-            self.weapon['dmg'] = int(self.weapon['dmg'] * 0.8) # Less damage per hit
-        
-        # State
-        self.facing = 1 if is_player else -1 # 1 right, -1 left
-        self.vx = 0
-        self.vy = 0
-        self.is_jumping = False
-        self.is_attacking = False
-        self.is_defending = False
-        self.attack_timer = 0
-        self.attack_phase = 0 # 0: idle, 1: windup, 2: strike, 3: recover
-        self.attack_cooldown = 0
-        self.jump_hold_time = 0
-        self.hit_stun = 0
-        self.animation_tick = 0
-        
-        # Visuals
-        self.body_parts = [] # List of canvas IDs
-        self.weapon_part = None
-        self.draw()
+// ============ GAME STATE ============
+let gameActive = false;
+let p1 = null, p2 = null;
+let frameCount = 0;
+const keys = {};
+let gameOverShown = false;
 
-    def draw(self):
-        for part in self.body_parts:
-            self.canvas.delete(part)
-        if self.weapon_part:
-            self.canvas.delete(self.weapon_part)
-            
-        self.body_parts = []
-        
-        # Animation Offset
-        bob = math.sin(self.animation_tick * 0.2) * 2 if not self.is_jumping and abs(self.vx) > 0 else 0
-        if self.is_jumping:
-            bob = 0
-            
-        # Body coordinates
-        cx, cy = self.x, self.y + bob
-        
-        # Head
-        head = self.canvas.create_oval(cx-10, cy-60, cx+10, cy-40, fill=self.color, outline="black", width=2)
-        
-        # Body
-        body = self.canvas.create_line(cx, cy-40, cx, cy-15, fill=self.color, width=4)
-        
-        # Legs (Simple animation)
-        leg_offset = 10 if abs(self.vx) > 0 and not self.is_jumping else 0
-        l_leg = self.canvas.create_line(cx, cy-15, cx-10-leg_offset, cy, fill=self.color, width=4)
-        r_leg = self.canvas.create_line(cx, cy-15, cx+10+leg_offset, cy, fill=self.color, width=4)
-        
-        # Arms & Weapon logic
-        arm_angle = 0
-        if self.is_attacking:
-            if self.attack_phase == 1: # Windup
-                arm_angle = -45 if self.facing == 1 else 45
-            elif self.attack_phase == 2: # Strike
-                arm_angle = 45 if self.facing == 1 else -45
-        elif self.is_defending:
-            arm_angle = 0
-        
-        # Drawing Arms (Simulated)
-        if self.facing == 1:
-            # Right Arm
-            if self.is_attacking or self.is_defending:
-                arm_end_x = cx + 20 * math.cos(math.radians(arm_angle)) * self.facing
-                arm_end_y = cy - 30 + 20 * math.sin(math.radians(arm_angle))
-            else:
-                arm_end_x = cx + 15
-                arm_end_y = cy - 25
-            r_arm = self.canvas.create_line(cx, cy-35, arm_end_x, arm_end_y, fill=self.color, width=4)
-            
-            # Weapon positioning
-            if self.is_attacking or self.is_defending:
-                wx, wy = arm_end_x, arm_end_y
-            else:
-                wx, wy = cx + 20, cy - 15
-                
-            # Draw Weapon
-            w_len = 40 if not self.weapon['heavy'] else 60
-            w_width = 4 if not self.weapon['heavy'] else 8
-            
-            # Strike animation vs Idle
-            if self.is_attacking and self.attack_phase == 2:
-                wx += 20 * self.facing
-                wy -= 10
-            
-            self.weapon_part = self.canvas.create_line(wx, wy, wx + w_len, wy - w_len/2, fill=self.weapon['color'], width=w_width)
-            
-            # Draw second weapon if double
-            if self.is_double:
-                 self.canvas.create_line(wx, wy, wx + w_len, wy - w_len/2, fill=self.weapon['color'], width=w_width) # Simplified double visual
+// ============ INPUT ============
+window.addEventListener('keydown', (e) => {
+  keys[e.key.toLowerCase()] = true;
+  if (!gameActive) return;
+  if (e.key === ' ') e.preventDefault();
+});
+window.addEventListener('keyup', (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
 
-        else: # Facing Left
-             # Left Arm
-            if self.is_attacking or self.is_defending:
-                arm_end_x = cx - 20 * math.cos(math.radians(arm_angle)) * self.facing
-                arm_end_y = cy - 30 + 20 * math.sin(math.radians(arm_angle))
-            else:
-                arm_end_x = cx - 15
-                arm_end_y = cy - 25
-            l_arm = self.canvas.create_line(cx, cy-35, arm_end_x, arm_end_y, fill=self.color, width=4)
-            
-            if self.is_attacking or self.is_defending:
-                wx, wy = arm_end_x, arm_end_y
-            else:
-                wx, wy = cx - 20, cy - 15
-                
-            w_len = -40 if not self.weapon['heavy'] else -60
-            w_width = 4 if not self.weapon['heavy'] else 8
-            
-            if self.is_attacking and self.attack_phase == 2:
-                wx -= 20
-                wy -= 10
-                
-            self.weapon_part = self.canvas.create_line(wx, wy, wx + w_len, wy - abs(w_len)/2, fill=self.weapon['color'], width=w_width)
-            
-            if self.is_double:
-                 self.canvas.create_line(wx, wy, wx + w_len, wy - abs(w_len)/2, fill=self.weapon['color'], width=w_width)
+// Touch buttons
+document.querySelectorAll('.touch-btn').forEach(btn => {
+  const key = btn.dataset.key;
+  const press = (e) => {
+    e.preventDefault();
+    keys[key] = true;
+    if (gameActive && key === ' ' && p1) p1.attack();
+    if (gameActive && key === 'w' && p1) p1.jump();
+    if (gameActive && key === 's' && p1) p1.defend(true);
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[key] = false;
+    if (gameActive && key === 's' && p1) p1.defend(false);
+  };
+  btn.addEventListener('touchstart', press, { passive: false });
+  btn.addEventListener('touchend', release, { passive: false });
+  btn.addEventListener('mousedown', press);
+  btn.addEventListener('mouseup', release);
+});
 
-        self.body_parts.extend([head, body, l_leg, r_leg, r_arm if self.facing == 1 else l_arm])
+// ============ MENU & START ============
+document.getElementById('start-btn').addEventListener('click', () => {
+  const pWeapon = document.getElementById('p-weapon').value;
+  const pColor = document.getElementById('p-color').value;
+  const pDouble = document.getElementById('p-double').checked;
+  const cWeapon = document.getElementById('c-weapon').value;
+  const cDouble = document.getElementById('c-double').checked;
 
-    def move(self, direction):
-        if self.hit_stun > 0 or (self.is_attacking and self.attack_phase < 3): return
-        self.vx = direction * 5
-        self.facing = direction
+  document.getElementById('menu').style.display = 'none';
+  startGame(pWeapon, pColor, pDouble, cWeapon, cDouble);
+});
 
-    def jump(self):
-        if not self.is_jumping and not self.is_attacking:
-            self.is_jumping = True
-            self.vy = -15
+function startGame(pWeapon, pColor, pDouble, cWeapon, cDouble) {
+  p1 = new Stickman(200, pColor, pWeapon, pDouble, true);
+  p2 = new Stickman(800, '#e74c3c', cWeapon, cDouble, false);
+  gameActive = true;
+  gameOverShown = false;
+  frameCount = 0;
+  loop();
+}
 
-    def attack_action(self):
-        if self.attack_cooldown <= 0 and not self.is_attacking and self.hit_stun <= 0:
-            self.is_attacking = True
-            self.attack_phase = 1
-            self.attack_timer = 10 # Windup duration
-            self.attack_cooldown = self.weapon['speed']
+// ============ AI ============
+function aiUpdate() {
+  if (!p2 || !p1) return;
+  const dist = Math.abs(p1.x - p2.x);
+  const dir = p1.x > p2.x ? 1 : -1;
+  const diff = document.getElementById('difficulty').value;
 
-    def defend(self, is_active):
-        if not self.is_attacking and self.hit_stun <= 0:
-            self.is_defending = is_active
+  const r = Math.random();
+  if (diff === 'Easy') {
+    if (r < 0.05) p2.move(dir);
+    if (dist < p2.weapon.range && r < 0.05) p2.attack();
+  } else if (diff === 'Medium') {
+    if (dist > p2.weapon.range) p2.move(dir);
+    else {
+      if (r < 0.1) p2.attack();
+      if (p1.isAttacking && r < 0.1) p2.defend(true);
+      else p2.defend(false);
+    }
+  } else { // Hard
+    if (dist > p2.weapon.range) p2.move(dir);
+    else {
+      if (r < 0.2) p2.attack();
+      if (p1.isAttacking) p2.defend(true);
+      else p2.defend(false);
+    }
+  }
+}
 
-    def take_damage(self, dmg, attacker_x):
-        if self.is_defending:
-            # Check facing direction to block
-            if (attacker_x > self.x and self.facing == 1) or (attacker_x < self.x and self.facing == -1):
-                dmg = int(dmg * self.defense) # Reduced damage
-                self.hit_stun = 5
-            else:
-                self.hit_stun = 15 # Stunned
-        else:
-            self.hit_stun = 15
-            
-        self.health -= dmg
-        if self.health < 0: self.health = 0
+// ============ BACKGROUND ============
+function drawBackground() {
+  // Sky
+  const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  grad.addColorStop(0, '#87CEEB');
+  grad.addColorStop(1, '#b0e0e6');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, GROUND_Y);
 
-    def update(self):
-        # Physics
-        if self.y < GROUND_Y or self.vy < 0:
-            self.vy += GRAVITY
-            self.y += self.vy
-        else:
-            self.y = GROUND_Y
-            self.vy = 0
-            self.is_jumping = False
+  // Clouds
+  ctx.fillStyle = 'white';
+  ctx.beginPath();
+  ctx.arc(150, 120, 40, 0, Math.PI * 2);
+  ctx.arc(200, 110, 50, 0, Math.PI * 2);
+  ctx.arc(250, 120, 40, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(750, 180, 35, 0, Math.PI * 2);
+  ctx.arc(800, 170, 45, 0, Math.PI * 2);
+  ctx.arc(850, 180, 35, 0, Math.PI * 2);
+  ctx.fill();
 
-        self.x += self.vx
-        if abs(self.vx) > 0:
-            self.vx *= 0.8
-        if abs(self.vx) < 0.5: self.vx = 0
+  // Ground
+  ctx.fillStyle = '#27ae60';
+  ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+  ctx.fillStyle = '#229954';
+  ctx.fillRect(0, GROUND_Y, W, 5);
 
-        # Boundaries
-        if self.x < 50: self.x = 50
-        if self.x > WINDOW_WIDTH - 50: self.x = WINDOW_WIDTH - 50
+  // UI Bar
+  ctx.fillStyle = '#34495e';
+  ctx.fillRect(0, 0, W, 60);
+  ctx.fillStyle = 'white';
+  ctx.font = 'bold 16px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('YOU', 20, 30);
+  ctx.textAlign = 'right';
+  ctx.fillText('CPU', W - 20, 30);
+}
 
-        # Animation tick
-        self.animation_tick += 1
-        
-        # Combat State Machine
-        if self.attack_cooldown > 0: self.attack_cooldown -= 1
-        if self.hit_stun > 0: self.hit_stun -= 1
-        
-        if self.is_attacking:
-            self.attack_timer -= 1
-            if self.attack_timer <= 0:
-                if self.attack_phase == 1:
-                    # Start Strike
-                    self.attack_phase = 2
-                    self.attack_timer = 5
-                elif self.attack_phase == 2:
-                    # Recover
-                    self.attack_phase = 3
-                    self.attack_timer = 10
-                elif self.attack_phase == 3:
-                    self.is_attacking = False
-                    self.attack_phase = 0
-        
-        self.draw()
+function drawHealthBars() {
+  // Player health
+  const p1HP = (p1.health / p1.maxHealth) * 300;
+  ctx.fillStyle = '#555';
+  ctx.fillRect(20, 40, 300, 15);
+  ctx.fillStyle = '#2ecc71';
+  ctx.fillRect(20, 40, p1HP, 15);
 
-    def check_hit(self, target):
-        if not self.is_attacking or self.attack_phase != 2:
-            return False
-            
-        dist = abs(self.x - target.x)
-        if dist < self.weapon['range']:
-            # Check facing
-            if (target.x > self.x and self.facing == 1) or (target.x < self.x and self.facing == -1):
-                return True
-        return False
+  // CPU health
+  const p2HP = (p2.health / p2.maxHealth) * 300;
+  ctx.fillStyle = '#555';
+  ctx.fillRect(W - 320, 40, 300, 15);
+  ctx.fillStyle = '#e74c3c';
+  ctx.fillRect(W - 320, 40, p2HP, 15);
 
-class Game:
-    def __init__(self, root):
-        self.root = root
-        self.root.title("Stick Fight: Weapon Master")
-        self.root.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
-        self.root.resizable(False, False)
-        
-        self.canvas = tk.Canvas(root, width=WINDOW_WIDTH, height=WINDOW_HEIGHT, bg="#87CEEB")
-        self.canvas.pack()
-        
-        self.keys = {}
-        self.root.bind("<KeyPress>", self.key_down)
-        self.root.bind("<KeyRelease>", self.key_up)
-        
-        # Menu Variables
-        self.p_weapon = tk.StringVar(value="Sword")
-        self.p_color = tk.StringVar(value="blue")
-        self.p_double = tk.BooleanVar(value=False)
-        self.c_weapon = tk.StringVar(value="Sword")
-        self.c_double = tk.BooleanVar(value=False)
-        self.difficulty = tk.StringVar(value="Medium")
-        
-        self.menu_ui()
-        self.game_active = False
-        self.p1 = None
-        self.p2 = None
-        self.frame_count = 0
+  // Health text
+  ctx.fillStyle = 'white';
+  ctx.font = '12px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText(Math.ceil(p1.health) + '/100', 20, 75);
+  ctx.textAlign = 'right';
+  ctx.fillText(Math.ceil(p2.health) + '/100', W - 20, 75);
+}
 
-    def menu_ui(self):
-        self.canvas.delete("all")
-        self.canvas.create_rectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, fill="#2c3e50")
-        
-        self.canvas.create_text(WINDOW_WIDTH/2, 50, text="WEAPON MASTER", fill="white", font=("Arial", 30, "bold"))
-        
-        # Player Selection
-        self.canvas.create_text(250, 120, text="PLAYER", fill="#3498db", font=("Arial", 20, "bold"))
-        self.canvas.create_text(150, 160, text="Weapon:", fill="white")
-        w_menu = tk.OptionMenu(self.root, self.p_weapon, *WEAPONS.keys())
-        w_menu.place(x=200, y=150)
-        
-        self.canvas.create_text(150, 200, text="Color:", fill="white")
-        c_menu = tk.OptionMenu(self.root, self.p_color, "blue", "red", "green", "yellow", "purple")
-        c_menu.place(x=200, y=190)
-        
-        cb_double = tk.Checkbutton(self.root, text="Double Wield", variable=self.p_double, bg="#2c3e50", fg="white", selectcolor="#2c3e50")
-        cb_double.place(x=200, y=230)
+// ============ GAME LOOP ============
+function loop() {
+  if (!gameActive) return;
+  frameCount++;
 
-        # Computer Selection
-        self.canvas.create_text(750, 120, text="COMPUTER", fill="#e74c3c", font=("Arial", 20, "bold"))
-        self.canvas.create_text(650, 160, text="Weapon:", fill="white")
-        cw_menu = tk.OptionMenu(self.root, self.c_weapon, *WEAPONS.keys())
-        cw_menu.place(x=700, y=150)
-        
-        cb_cdouble = tk.Checkbutton(self.root, text="Double Wield", variable=self.c_double, bg="#2c3e50", fg="white", selectcolor="#2c3e50")
-        cb_cdouble.place(x=700, y=190)
+  // Player input
+  if (keys['a']) p1.move(-1);
+  if (keys['d']) p1.move(1);
+  if (keys['w'] && !p1.isJumping) p1.jump();
+  if (keys[' ']) p1.attack();
+  if (keys['s']) p1.defend(true); else p1.defend(false);
 
-        # Difficulty
-        self.canvas.create_text(WINDOW_WIDTH/2, 300, text="Difficulty:", fill="white", font=("Arial", 16))
-        d_menu = tk.OptionMenu(self.root, self.difficulty, "Easy", "Medium", "Hard")
-        d_menu.place(x=WINDOW_WIDTH/2 - 40, y=320)
+  p1.update();
+  if (frameCount % 10 === 0) aiUpdate();
+  p2.update();
 
-        # Start Button
-        start_btn = tk.Button(self.root, text="START FIGHT", command=self.start_game, font=("Arial", 20, "bold"), bg="#2ecc71", fg="white")
-        start_btn.place(x=WINDOW_WIDTH/2 - 80, y=400)
+  // Hit detection
+  if (p1.checkHit(p2)) p2.takeDamage(p1.weapon.dmg, p1.x);
+  if (p2.checkHit(p1)) p1.takeDamage(p2.weapon.dmg, p2.x);
 
-    def start_game(self):
-        # Clear menu widgets
-        for widget in self.root.winfo_children():
-            if widget != self.canvas:
-                widget.destroy()
-        
-        self.canvas.delete("all")
-        self.game_active = True
-        
-        # Create Fighters
-        self.p1 = Stickman(self.canvas, 200, self.p_color.get(), self.p_weapon.get(), self.p_double.get(), is_player=True)
-        self.p2 = Stickman(self.canvas, 800, "red", self.c_weapon.get(), self.c_double.get(), is_player=False)
-        
-        self.draw_background()
-        self.game_loop()
+  // Render
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  p1.draw(ctx);
+  p2.draw(ctx);
+  drawHealthBars();
 
-    def draw_background(self):
-        # Ground
-        self.canvas.create_rectangle(0, GROUND_Y, WINDOW_WIDTH, WINDOW_HEIGHT, fill="#27ae60", tags="bg")
-        # Clouds
-        self.canvas.create_oval(100, 100, 200, 150, fill="white", tags="bg")
-        self.canvas.create_oval(150, 80, 250, 130, fill="white", tags="bg")
-        self.canvas.create_oval(700, 150, 800, 200, fill="white", tags="bg")
-        
-        # UI Background
-        self.canvas.create_rectangle(0, 0, WINDOW_WIDTH, 60, fill="#34495e", tags="ui")
-        self.canvas.create_text(20, 30, text="YOU", fill="white", anchor="w", tags="ui")
-        self.canvas.create_text(WINDOW_WIDTH-20, 30, text="CPU", fill="white", anchor="e", tags="ui")
+  // Win check
+  if (p1.health <= 0 || p2.health <= 0) {
+    gameActive = false;
+    showGameOver(p1.health <= 0 ? 'COMPUTER' : 'PLAYER');
+    return;
+  }
 
-    def update_ui(self):
-        self.canvas.delete("health_bar")
-        # Player Health
-        p1_hp_width = (self.p1.health / self.p1.max_health) * 300
-        self.canvas.create_rectangle(20, 40, 320, 55, fill="gray", tags="health_bar")
-        self.canvas.create_rectangle(20, 40, 20 + p1_hp_width, 55, fill="#2ecc71", tags="health_bar")
-        
-        # CPU Health
-        p2_hp_width = (self.p2.health / self.p2.max_health) * 300
-        self.canvas.create_rectangle(WINDOW_WIDTH-320, 40, WINDOW_WIDTH-20, 55, fill="gray", tags="health_bar")
-        self.canvas.create_rectangle(WINDOW_WIDTH-320, 40, WINDOW_WIDTH-320 + p2_hp_width, 55, fill="#e74c3c", tags="health_bar")
+  requestAnimationFrame(loop);
+}
 
-    def key_down(self, event):
-        self.keys[event.keysym] = True
-        if not self.game_active: return
-        
-        # Player Controls
-        if event.keysym == 'a': self.p1.move(-1)
-        if event.keysym == 'd': self.p1.move(1)
-        if event.keysym == 'w': self.p1.jump()
-        if event.keysym == 'space': self.p1.attack_action()
-        if event.keysym == 's': self.p1.defend(True)
+function showGameOver(winner) {
+  ctx.fillStyle = 'rgba(44, 62, 80, 0.95)';
+  ctx.fillRect(250, 200, 500, 200);
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(250, 200, 500, 200);
 
-    def key_up(self, event):
-        self.keys[event.keysym] = False
-        if not self.game_active: return
-        if event.keysym == 's': self.p1.defend(False)
+  ctx.fillStyle = winner === 'PLAYER' ? '#2ecc71' : '#e74c3c';
+  ctx.font = 'bold 42px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(winner + ' WINS!', W / 2, 290);
 
-    def ai_update(self):
-        # Simple AI logic based on difficulty
-        dist = abs(self.p1.x - self.p2.x)
-        direction = 1 if self.p1.x > self.p2.x else -1
-        
-        if self.difficulty.get() == "Easy":
-            if random.random() < 0.05: self.p2.move(direction)
-            if dist < self.p2.weapon['range'] and random.random() < 0.05: self.p2.attack_action()
-            
-        elif self.difficulty.get() == "Medium":
-            if dist > self.p2.weapon['range']:
-                self.p2.move(direction)
-            else:
-                if random.random() < 0.1: self.p2.attack_action()
-                if self.p1.is_attacking and random.random() < 0.1: self.p2.defend(True)
-                else: self.p2.defend(False)
-                
-        elif self.difficulty.get() == "Hard":
-            if dist > self.p2.weapon['range']:
-                self.p2.move(direction)
-            else:
-                if random.random() < 0.2: self.p2.attack_action()
-                if self.p1.is_attacking: self.p2.defend(True)
-                else: self.p2.defend(False)
+  // Return button
+  ctx.fillStyle = '#3498db';
+  ctx.fillRect(W / 2 - 100, 330, 200, 50);
+  ctx.fillStyle = 'white';
+  ctx.font = 'bold 20px Arial';
+  ctx.fillText('RETURN TO MENU', W / 2, 362);
 
-    def game_loop(self):
-        if not self.game_active: return
-        
-        self.frame_count += 1
-        
-        # Player Update
-        self.p1.update()
-        
-        # AI Update
-        if self.frame_count % 10 == 0: # AI reacts every 10 frames
-            self.ai_update()
-        self.p2.update()
-        
-        # Check Combat
-        if self.p1.check_hit(self.p2):
-            if not self.p1.is_attacking and not self.p1.is_defending: # Simple check to prevent multi-hit per frame
-                # Actually, check_hit manages the state, but we need to apply damage once per swing
-                # To prevent loops, we check if the target is already in stun or if we are in strike phase
-                pass
-        
-        # Manual hit detection (simplified for responsiveness)
-        if self.p1.attack_phase == 2 and self.frame_count % 5 == 0: # Check every 5 frames during strike
-            if abs(self.p1.x - self.p2.x) < self.p1.weapon['range']:
-                if (self.p2.x > self.p1.x and self.p1.facing == 1) or (self.p2.x < self.p1.x and self.p1.facing == -1):
-                    self.p2.take_damage(self.p1.weapon['dmg'], self.p1.x)
-                    
-        if self.p2.attack_phase == 2 and self.frame_count % 5 == 0:
-            if abs(self.p1.x - self.p2.x) < self.p2.weapon['range']:
-                if (self.p1.x > self.p2.x and self.p2.facing == 1) or (self.p1.x < self.p2.x and self.p2.facing == -1):
-                    self.p1.take_damage(self.p2.weapon['dmg'], self.p2.x)
+  canvas.addEventListener('click', handleReturnClick, { once: true });
+  canvas.addEventListener('touchstart', handleReturnTouch, { once: true });
+}
 
-        self.update_ui()
-        
-        # Win/Loss Condition
-        if self.p1.health <= 0 or self.p2.health <= 0:
-            self.game_over()
-        else:
-            self.root.after(1000 // FPS, self.game_loop)
+function handleReturnClick(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scale = W / rect.width;
+  const mx = (e.clientX - rect.left) * scale;
+  const my = (e.clientY - rect.top) * scale;
+  if (mx > W/2 - 100 && mx < W/2 + 100 && my > 330 && my < 380) {
+    resetToMenu();
+  } else {
+    canvas.addEventListener('click', handleReturnClick, { once: true });
+  }
+}
 
-    def game_over(self):
-        self.game_active = False
-        winner = "PLAYER" if self.p2.health <= 0 else "COMPUTER"
-        color = "#2ecc71" if winner == "PLAYER" else "#e74c3c"
-        
-        self.canvas.create_rectangle(250, 200, 750, 400, fill="#2c3e50", outline="white", width=3)
-        self.canvas.create_text(WINDOW_WIDTH/2, 280, text=f"{winner} WINS!", fill=color, font=("Arial", 40, "bold"))
-        
-        btn = tk.Button(self.root, text="Return to Menu", command=self.reset_game, font=("Arial", 16))
-        btn.place(x=WINDOW_WIDTH/2 - 70, y=330)
+function handleReturnTouch(e) {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const scale = W / rect.width;
+  const touch = e.touches[0];
+  const mx = (touch.clientX - rect.left) * scale;
+  const my = (touch.clientY - rect.top) * scale;
+  if (mx > W/2 - 100 && mx < W/2 + 100 && my > 330 && my < 380) {
+    resetToMenu();
+  } else {
+    canvas.addEventListener('touchstart', handleReturnTouch, { once: true });
+  }
+}
 
-    def reset_game(self):
-        for widget in self.root.winfo_children():
-            if widget != self.canvas:
-                widget.destroy()
-        self.game_active = False
-        self.menu_ui()
-
-if __name__ == "__main__":
-    root = tk.Tk()
-    game = Game(root)
-    root.mainloop()
+function resetToMenu() {
+  document.getElementById('menu').style.display = 'flex';
+  p1 = null;
+  p2 = null;
+  gameActive = false;
+}
+</script>
+</body>
+</html>
