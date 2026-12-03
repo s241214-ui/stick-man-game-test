@@ -1,177 +1,111 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Stick Fight: Weapon Master</title>
+<title>火柴人武器大师 v3 - 双持与防御升级</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body {
     background: #1a1a2e;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    overflow: hidden;
-    font-family: 'Arial', sans-serif;
-    color: white;
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh; overflow: hidden;
+    font-family: 'Arial', sans-serif; color: white;
   }
   #game-container {
-    position: relative;
-    width: 1000px;
-    height: 600px;
-    max-width: 100vw;
-    max-height: 100vh;
+    position: relative; width: 1000px; height: 600px;
+    max-width: 100vw; max-height: 100vh;
   }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    background: #87CEEB;
-    border-radius: 8px;
-  }
-  /* Menu Overlay */
+  canvas { display: block; width: 100%; height: 100%; background: #87CEEB; border-radius: 8px; }
   #menu {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     background: rgba(44, 62, 80, 0.95);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    border-radius: 8px;
-    z-index: 10;
-    padding: 20px;
-    overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; border-radius: 8px; z-index: 10; padding: 20px; overflow-y: auto;
   }
-  #menu h1 { font-size: 36px; margin-bottom: 10px; text-shadow: 2px 2px 4px #000; }
-  .menu-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center; }
-  .menu-box {
-    background: #34495e;
-    padding: 15px 20px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 220px;
-  }
-  .menu-box h2 { font-size: 18px; margin-bottom: 4px; }
-  .menu-box label { font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
-  select, input[type="color"] { padding: 4px; border-radius: 4px; border: none; font-size: 14px; }
+  #menu h1 { font-size: 34px; margin-bottom: 8px; text-shadow: 2px 2px 4px #000; }
+  .menu-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .menu-box { background: #34495e; padding: 14px 18px; border-radius: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 210px; }
+  .menu-box h2 { font-size: 17px; margin-bottom: 4px; }
+  .menu-box label { font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  select, input[type="color"] { padding: 4px; border-radius: 4px; border: none; font-size: 13px; }
   input[type="checkbox"] { width: 18px; height: 18px; }
   #start-btn {
-    margin-top: 15px;
-    padding: 12px 40px;
-    font-size: 20px;
-    font-weight: bold;
-    background: #2ecc71;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: transform 0.1s;
+    margin-top: 14px; padding: 12px 40px; font-size: 20px; font-weight: bold;
+    background: #2ecc71; color: white; border: none; border-radius: 8px; cursor: pointer; transition: transform 0.1s;
   }
   #start-btn:hover { background: #27ae60; transform: scale(1.05); }
-  /* Touch Controls */
   #touch-controls {
-    position: absolute;
-    bottom: 0; left: 0;
-    width: 100%;
-    display: none;
-    justify-content: space-between;
-    padding: 10px;
-    pointer-events: none;
-    z-index: 5;
+    position: absolute; bottom: 0; left: 0; width: 100%;
+    display: none; justify-content: space-between; padding: 10px;
+    pointer-events: none; z-index: 5;
   }
-  .touch-group {
-    display: flex;
-    gap: 10px;
-    pointer-events: auto;
-  }
+  .touch-group { display: flex; gap: 10px; pointer-events: auto; }
   .touch-btn {
-    width: 65px; height: 65px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.3);
-    border: 2px solid rgba(255,255,255,0.6);
-    color: white;
-    font-size: 18px;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    user-select: none;
-    -webkit-user-select: none;
+    width: 65px; height: 65px; border-radius: 50%;
+    background: rgba(255,255,255,0.3); border: 2px solid rgba(255,255,255,0.6);
+    color: white; font-size: 18px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; -webkit-user-select: none;
   }
   .touch-btn:active { background: rgba(255,255,255,0.6); }
   .touch-btn.atk { background: rgba(231, 76, 60, 0.5); }
   .touch-btn.def { background: rgba(52, 152, 219, 0.5); }
-  @media (max-width: 1000px) {
-    #touch-controls { display: flex; }
-  }
+  @media (max-width: 1000px) { #touch-controls { display: flex; } }
 </style>
 </head>
 <body>
 <div id="game-container">
   <canvas id="gameCanvas" width="1000" height="600"></canvas>
   
-  <!-- Menu -->
   <div id="menu">
-    <h1>⚔️ WEAPON MASTER ⚔️</h1>
+    <h1>⚔️ WEAPON MASTER v3 ⚔️</h1>
     <div class="menu-row">
       <div class="menu-box">
-        <h2 style="color:#3498db;">PLAYER</h2>
-        <label>Weapon:
+        <h2 style="color:#3498db;">玩家 PLAYER</h2>
+        <label>武器 Weapon:
           <select id="p-weapon">
-            <option value="Sword">Sword</option>
-            <option value="Huge Knife">Huge Knife</option>
-            <option value="Big Sword">Big Sword</option>
-            <option value="Axe">Axe</option>
-            <option value="Spear">Spear</option>
-            <option value="Big Sickle">Big Sickle</option>
-            <option value="Small Knife">Small Knife</option>
+            <option value="Sword">剑 Sword</option>
+            <option value="Huge Knife">大砍刀 Huge Knife</option>
+            <option value="Big Sword">巨剑 Big Sword</option>
+            <option value="Axe">斧头 Axe</option>
+            <option value="Spear">长矛 Spear</option>
+            <option value="Big Sickle">巨镰 Big Sickle</option>
+            <option value="Small Knife">小刀 Small Knife</option>
           </select>
         </label>
-        <label>Color:
-          <input type="color" id="p-color" value="#3498db">
-        </label>
-        <label>Double Wield:
-          <input type="checkbox" id="p-double">
-        </label>
+        <label>颜色 Color: <input type="color" id="p-color" value="#3498db"></label>
+        <label>双持 Double Wield: <input type="checkbox" id="p-double"></label>
       </div>
       <div class="menu-box">
-        <h2 style="color:#e74c3c;">COMPUTER</h2>
-        <label>Weapon:
+        <h2 style="color:#e74c3c;">电脑 COMPUTER</h2>
+        <label>武器 Weapon:
           <select id="c-weapon">
-            <option value="Sword">Sword</option>
-            <option value="Huge Knife">Huge Knife</option>
-            <option value="Big Sword">Big Sword</option>
-            <option value="Axe">Axe</option>
-            <option value="Spear">Spear</option>
-            <option value="Big Sickle">Big Sickle</option>
-            <option value="Small Knife">Small Knife</option>
+            <option value="Sword">剑 Sword</option>
+            <option value="Huge Knife">大砍刀 Huge Knife</option>
+            <option value="Big Sword">巨剑 Big Sword</option>
+            <option value="Axe">斧头 Axe</option>
+            <option value="Spear">长矛 Spear</option>
+            <option value="Big Sickle">巨镰 Big Sickle</option>
+            <option value="Small Knife">小刀 Small Knife</option>
           </select>
         </label>
-        <label>Double Wield:
-          <input type="checkbox" id="c-double">
-        </label>
+        <label>双持 Double Wield: <input type="checkbox" id="c-double"></label>
       </div>
       <div class="menu-box">
-        <h2>DIFFICULTY</h2>
-        <label>AI Level:
+        <h2>难度 DIFFICULTY</h2>
+        <label>AI 等级:
           <select id="difficulty">
-            <option value="Easy">Easy</option>
-            <option value="Medium" selected>Medium</option>
-            <option value="Hard">Hard</option>
+            <option value="Easy">简单 Easy</option>
+            <option value="Medium" selected>普通 Medium</option>
+            <option value="Hard">困难 Hard</option>
           </select>
         </label>
       </div>
     </div>
-    <button id="start-btn">START FIGHT</button>
+    <button id="start-btn">开始战斗 START FIGHT</button>
   </div>
 
-  <!-- Touch Controls (shown on small screens) -->
   <div id="touch-controls">
     <div class="touch-group">
       <div class="touch-btn" data-key="a">◀</div>
@@ -186,35 +120,33 @@
 </div>
 
 <script>
-// ============ CONFIG ============
-const W = 1000, H = 600, GROUND_Y = 500, GRAVITY = 1.5, FPS = 60;
+// ============ 基础配置 ============
+const W = 1000, H = 600, GROUND_Y = 500, GRAVITY = 1.5;
 
 const WEAPONS = {
-  "Sword":      { dmg: 10, speed: 20, def: 0.8, range: 80,  heavy: false, color: "silver",   len: 40, width: 4 },
-  "Huge Knife": { dmg: 25, speed: 40, def: 0.5, range: 90,  heavy: true,  color: "gray",     len: 60, width: 8 },
-  "Big Sword":  { dmg: 15, speed: 30, def: 0.7, range: 100, heavy: true,  color: "white",    len: 70, width: 6 },
-  "Axe":        { dmg: 20, speed: 35, def: 0.6, range: 85,  heavy: true,  color: "saddlebrown", len: 55, width: 8 },
-  "Spear":      { dmg: 8,  speed: 10, def: 0.4, range: 120, heavy: false, color: "gold",     len: 90, width: 3 },
-  "Big Sickle": { dmg: 30, speed: 45, def: 0.5, range: 95,  heavy: true,  color: "darkred",  len: 65, width: 7 },
-  "Small Knife":{ dmg: 5,  speed: 8,  def: 0.3, range: 60,  heavy: false, color: "silver",   len: 30, width: 3 }
+  "Sword":      { dmg:10, speed:20, def:0.8, range:80,  heavy:false, len:45, width:4, color:"#c0c0c0", style:"balanced" },
+  "Huge Knife": { dmg:25, speed:40, def:0.5, range:95,  heavy:true,  len:70, width:9, color:"#808080", style:"heavy" },
+  "Big Sword":  { dmg:15, speed:30, def:0.7, range:105, heavy:true,  len:80, width:6, color:"#e0e0e0", style:"heavy" },
+  "Axe":        { dmg:20, speed:35, def:0.6, range:90,  heavy:true,  len:65, width:10,color:"#8B4513", style:"heavy" },
+  "Spear":      { dmg:8,  speed:10, def:0.4, range:130, heavy:false, len:100,width:3, color:"#FFD700", style:"spear" },
+  "Big Sickle": { dmg:30, speed:45, def:0.5, range:100, heavy:true,  len:75, width:8, color:"#8B0000", style:"reaper" },
+  "Small Knife":{ dmg:5,  speed:8,  def:0.3, range:60,  heavy:false, len:30, width:3, color:"#c0c0c0", style:"knife" }
 };
 
-// ============ CANVAS SETUP ============
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-// Responsive canvas scaling
 function resizeCanvas() {
-  const container = document.getElementById('game-container');
-  const rect = container.getBoundingClientRect();
-  const scale = Math.min(rect.width / W, rect.height / H);
-  canvas.style.width = (W * scale) + 'px';
-  canvas.style.height = (H * scale) + 'px';
+  const c = document.getElementById('game-container');
+  const r = c.getBoundingClientRect();
+  const s = Math.min(r.width / W, r.height / H);
+  canvas.style.width = (W * s) + 'px';
+  canvas.style.height = (H * s) + 'px';
 }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// ============ STICKMAN CLASS ============
+// ============ 火柴人 ============
 class Stickman {
   constructor(x, color, weaponName, isDouble, isPlayer) {
     this.x = x;
@@ -223,7 +155,7 @@ class Stickman {
     this.color = color;
     this.weaponName = weaponName;
     this.baseWeapon = WEAPONS[weaponName];
-    this.weapon = { ...this.baseWeapon }; // clone
+    this.weapon = { ...this.baseWeapon };
     this.isDouble = isDouble;
     this.isPlayer = isPlayer;
 
@@ -234,19 +166,31 @@ class Stickman {
       this.weapon.dmg = Math.floor(this.weapon.dmg * 0.8);
     }
     this.defense = this.weapon.def;
+    this.style = this.weapon.style;
 
     this.facing = isPlayer ? 1 : -1;
-    this.vx = 0;
-    this.vy = 0;
+    this.vx = 0; this.vy = 0;
     this.isJumping = false;
     this.isAttacking = false;
     this.isDefending = false;
     this.attackTimer = 0;
-    this.attackPhase = 0; // 0 idle, 1 windup, 2 strike, 3 recover
+    this.attackPhase = 0;
     this.attackCooldown = 0;
     this.hitStun = 0;
     this.animTick = 0;
+    this.walkCycle = 0;
     this.hasHitThisSwing = false;
+    
+    // 双持连击计数器 (0=左手, 1=右手)
+    this.comboIndex = 0;
+
+    // 身体尺寸
+    this.headR = 11;
+    this.neckY = -58;
+    this.hipY = -28;
+    this.shoulderY = -52;
+    this.armLen = 32;
+    this.legLen = 28;
   }
 
   move(dir) {
@@ -267,83 +211,72 @@ class Stickman {
     if (this.attackCooldown <= 0 && !this.isAttacking && this.hitStun <= 0) {
       this.isAttacking = true;
       this.attackPhase = 1;
-      this.attackTimer = 10;
+      this.attackTimer = this.weapon.heavy ? 14 : 8;
       this.attackCooldown = this.weapon.speed;
       this.hasHitThisSwing = false;
+      
+      // 双持时，切换左右手
+      if (this.isDouble) {
+        this.comboIndex = (this.comboIndex + 1) % 2;
+      } else {
+        this.comboIndex = 0;
+      }
     }
   }
 
   defend(active) {
-    if (!this.isAttacking && this.hitStun <= 0) {
-      this.isDefending = active;
-    }
+    if (!this.isAttacking && this.hitStun <= 0) this.isDefending = active;
   }
 
   takeDamage(dmg, attackerX) {
     if (this.isDefending) {
-      const facingAttacker = (attackerX > this.x && this.facing === 1) ||
-                             (attackerX < this.x && this.facing === -1);
-      if (facingAttacker) {
-        dmg = Math.floor(dmg * this.defense);
-        this.hitStun = 5;
-      } else {
-        this.hitStun = 15;
-      }
-    } else {
-      this.hitStun = 15;
-    }
+      const facing = (attackerX > this.x && this.facing === 1) || (attackerX < this.x && this.facing === -1);
+      if (facing) { dmg = Math.floor(dmg * this.defense); this.hitStun = 5; }
+      else this.hitStun = 15;
+    } else this.hitStun = 15;
     this.health -= dmg;
     if (this.health < 0) this.health = 0;
   }
 
   update() {
-    // Physics
     if (this.y < GROUND_Y || this.vy < 0) {
-      this.vy += GRAVITY;
-      this.y += this.vy;
-    } else {
-      this.y = GROUND_Y;
-      this.vy = 0;
-      this.isJumping = false;
-    }
+      this.vy += GRAVITY; this.y += this.vy;
+    } else { this.y = GROUND_Y; this.vy = 0; this.isJumping = false; }
+
     this.x += this.vx;
     if (Math.abs(this.vx) > 0) this.vx *= 0.8;
     if (Math.abs(this.vx) < 0.5) this.vx = 0;
 
-    // Boundaries
     if (this.x < 50) this.x = 50;
     if (this.x > W - 50) this.x = W - 50;
 
     this.animTick++;
 
-    // Combat timers
+    if (Math.abs(this.vx) > 0.5 && !this.isJumping) {
+      this.walkCycle += 0.25;
+    } else {
+      this.walkCycle *= 0.9;
+      if (Math.abs(this.walkCycle) < 0.01) this.walkCycle = 0;
+    }
+
     if (this.attackCooldown > 0) this.attackCooldown--;
     if (this.hitStun > 0) this.hitStun--;
 
     if (this.isAttacking) {
       this.attackTimer--;
       if (this.attackTimer <= 0) {
-        if (this.attackPhase === 1) {
-          this.attackPhase = 2;
-          this.attackTimer = 5;
-        } else if (this.attackPhase === 2) {
-          this.attackPhase = 3;
-          this.attackTimer = 10;
-        } else if (this.attackPhase === 3) {
-          this.isAttacking = false;
-          this.attackPhase = 0;
-        }
+        if (this.attackPhase === 1) { this.attackPhase = 2; this.attackTimer = 6; }
+        else if (this.attackPhase === 2) { this.attackPhase = 3; this.attackTimer = 12; }
+        else if (this.attackPhase === 3) { this.isAttacking = false; this.attackPhase = 0; }
       }
     }
   }
 
   checkHit(target) {
-    if (!this.isAttacking || this.attackPhase !== 2) return false;
-    if (this.hasHitThisSwing) return false;
+    if (!this.isAttacking || this.attackPhase !== 2 || this.hasHitThisSwing) return false;
     const dist = Math.abs(this.x - target.x);
     if (dist < this.weapon.range) {
-      if ((target.x > this.x && this.facing === 1) ||
-          (target.x < this.x && this.facing === -1)) {
+      if ((target.x > this.x && this.facing === 1) || (target.x < this.x && this.facing === -1)) {
         this.hasHitThisSwing = true;
         return true;
       }
@@ -351,133 +284,299 @@ class Stickman {
     return false;
   }
 
+  // ============ 绘制 ============
   draw(ctx) {
-    const bob = (!this.isJumping && Math.abs(this.vx) > 0) ? Math.sin(this.animTick * 0.2) * 2 : 0;
-    const cx = this.x, cy = this.y + bob;
+    const cx = this.x;
+    const cy = this.y;
+    const f = this.facing;
+    const hitFlash = this.hitStun > 0 && Math.floor(this.hitStun / 3) % 2 === 0;
+    const bodyColor = hitFlash ? '#ff3333' : this.color;
 
-    // Flash red when hit
-    let bodyColor = this.color;
-    if (this.hitStun > 0 && Math.floor(this.hitStun / 3) % 2 === 0) bodyColor = '#ff0000';
+    // ----- 站立姿态偏移 -----
+    let standLean = 0;
+    let standBend = 0;
+    let armBaseAngle = 0;
+    if (this.style === 'balanced') { standLean = 2 * f; }
+    else if (this.style === 'heavy') { standLean = 4 * f; standBend = 6; armBaseAngle = 0.3; }
+    else if (this.style === 'spear') { standLean = -3 * f; armBaseAngle = -0.2; }
+    else if (this.style === 'reaper') { standLean = 3 * f; standBend = 4; armBaseAngle = -0.4; }
+    else if (this.style === 'knife') { standLean = 1 * f; armBaseAngle = 0.2; }
 
-    // Head
+    // ----- 防御姿态调整 -----
+    if (this.isDefending) {
+      // 防御时身体微微后仰 (远离攻击者)
+      standLean = -3 * f;
+      // 重武器防御身体下蹲更低
+      standBend = this.weapon.heavy ? 10 : 4;
+    }
+
+    // ----- 行走动画 -----
+    const walking = Math.abs(this.vx) > 0.5 && !this.isJumping;
+    const walkAngle = Math.sin(this.walkCycle) * 0.6;
+    const bob = walking ? Math.abs(Math.sin(this.walkCycle)) * 3 : 0;
+
+    // 关节坐标
+    const footY = cy - bob;
+    const hipX = cx + standLean;
+    const hipY = footY + this.hipY + standBend;
+    const shoulderX = cx + standLean;
+    const shoulderY = footY + this.shoulderY + standBend;
+    const headY = footY + this.neckY + standBend;
+
+    // ----- 腿 -----
+    const legSwing = walking ? walkAngle : 0;
+    const lKneeX = hipX - Math.sin(legSwing) * this.legLen * 0.5;
+    const lKneeY = hipY + Math.cos(legSwing) * this.legLen * 0.5;
+    const lFootX = lKneeX - Math.sin(legSwing * 0.5) * this.legLen * 0.5;
+    const lFootY = Math.min(footY, lKneeY + Math.cos(legSwing * 0.5) * this.legLen * 0.5);
+    const rKneeX = hipX - Math.sin(-legSwing) * this.legLen * 0.5;
+    const rKneeY = hipY + Math.cos(-legSwing) * this.legLen * 0.5;
+    const rFootX = rKneeX - Math.sin(-legSwing * 0.5) * this.legLen * 0.5;
+    const rFootY = Math.min(footY, rKneeY + Math.cos(-legSwing * 0.5) * this.legLen * 0.5);
+
+    // 防御时腿分开更稳
+    let finalLKneeY = lKneeY, finalLFootY = lFootY, finalRKneeY = rKneeY, finalRFootY = rFootY;
+    let finalLFootX = lFootX, finalRFootX = rFootX;
+    if (this.isJumping) {
+      finalLKneeY = hipY + this.legLen * 0.3;
+      finalLFootY = hipY + this.legLen * 0.5;
+      finalLFootX = hipX - 8;
+      finalRKneeY = hipY + this.legLen * 0.3;
+      finalRFootY = hipY + this.legLen * 0.5;
+      finalRFootX = hipX + 8;
+    } else if (this.isDefending) {
+      // 防御时双腿分开，重心下沉
+      finalLFootX = hipX - 15;
+      finalRFootX = hipX + 15;
+      finalLFootY = footY;
+      finalRFootY = footY;
+    }
+
+    // 画腿
+    ctx.strokeStyle = bodyColor;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(cx, cy - 50, 10, 0, Math.PI * 2);
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(lKneeX, finalLKneeY);
+    ctx.lineTo(finalLFootX, finalLFootY);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(rKneeX, finalRKneeY);
+    ctx.lineTo(finalRFootX, finalRFootY);
+    ctx.stroke();
+
+    // 躯干
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(shoulderX, shoulderY);
+    ctx.stroke();
+
+    // 头
+    ctx.beginPath();
+    ctx.arc(cx + standLean, headY, this.headR, 0, Math.PI * 2);
     ctx.fillStyle = bodyColor;
     ctx.fill();
     ctx.strokeStyle = '#000';
     ctx.lineWidth = 2;
     ctx.stroke();
-
-    // Body
+    ctx.fillStyle = '#000';
     ctx.beginPath();
-    ctx.moveTo(cx, cy - 40);
-    ctx.lineTo(cx, cy - 15);
-    ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = 4;
-    ctx.stroke();
+    ctx.arc(cx + standLean + 4 * f, headY - 2, 2, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Legs
-    const legOffset = (Math.abs(this.vx) > 0 && !this.isJumping) ? 10 : 0;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 15);
-    ctx.lineTo(cx - 10 - legOffset, cy);
-    ctx.moveTo(cx, cy - 15);
-    ctx.lineTo(cx + 10 + legOffset, cy);
-    ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = 4;
-    ctx.stroke();
+    // ----- 手臂与武器角度计算 -----
+    // 默认角度
+    let frontArmAngle = armBaseAngle;
+    let backArmAngle = -armBaseAngle * 0.5;
 
-    // Arms & Weapon
-    let armAngle = 0;
-    if (this.isAttacking) {
-      if (this.attackPhase === 1) armAngle = -45 * this.facing;
-      else if (this.attackPhase === 2) armAngle = 45 * this.facing;
-    }
-    const rad = armAngle * Math.PI / 180;
-    let armEndX, armEndY;
-    if (this.isAttacking || this.isDefending) {
-      armEndX = cx + 20 * Math.cos(rad) * this.facing;
-      armEndY = cy - 30 + 20 * Math.sin(rad);
-    } else {
-      armEndX = cx + 15 * this.facing;
-      armEndY = cy - 25;
-    }
-
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 35);
-    ctx.lineTo(armEndX, armEndY);
-    ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // Weapon
-    let wx = armEndX, wy = armEndY;
-    const wLen = this.weapon.len * this.facing;
-    const wWid = this.weapon.width;
-
-    if (this.isAttacking && this.attackPhase === 2) {
-      wx += 20 * this.facing;
-      wy -= 10;
-    }
-
-    ctx.beginPath();
-    ctx.moveTo(wx, wy);
-    ctx.lineTo(wx + wLen, wy - Math.abs(wLen) / 2);
-    ctx.strokeStyle = this.weapon.color;
-    ctx.lineWidth = wWid;
-    ctx.stroke();
-
-    if (this.isDouble) {
-      ctx.beginPath();
-      ctx.moveTo(wx, wy + 5);
-      ctx.lineTo(wx + wLen, wy - Math.abs(wLen) / 2 + 5);
-      ctx.strokeStyle = this.weapon.color;
-      ctx.lineWidth = wWid;
-      ctx.stroke();
-    }
-
-    // Defense shield visual
+    // 1. 防御动画覆盖 (武器横在身体前方)
     if (this.isDefending) {
+      if (this.isDouble) {
+        // 双持防御：两把武器交叉在胸前
+        frontArmAngle = -0.2 * f;
+        backArmAngle = 0.2 * f;
+      } else {
+        // 单持防御：武器横在身前
+        frontArmAngle = -1.5 * f; // 手臂横举
+        backArmAngle = 0.5 * f;
+      }
+    } 
+    // 2. 攻击动画覆盖
+    else if (this.isAttacking) {
+      if (this.isDouble) {
+        // 双持独立动画：左右手交替挥砍
+        if (this.comboIndex === 0) {
+          // 左手攻击
+          if (this.attackPhase === 1) { frontArmAngle = 0.2 * f; backArmAngle = -1.4 * f; }
+          else if (this.attackPhase === 2) { frontArmAngle = 0.2 * f; backArmAngle = 1.2 * f; }
+          else { frontArmAngle = 0.2 * f; backArmAngle = 0.6 * f; }
+        } else {
+          // 右手攻击
+          if (this.attackPhase === 1) { frontArmAngle = -1.4 * f; backArmAngle = 0.2 * f; }
+          else if (this.attackPhase === 2) { frontArmAngle = 1.2 * f; backArmAngle = 0.2 * f; }
+          else { frontArmAngle = 0.6 * f; backArmAngle = 0.2 * f; }
+        }
+      } else {
+        // 单持攻击
+        if (this.attackPhase === 1) { frontArmAngle = -1.4 * f; backArmAngle = -0.8 * f; }
+        else if (this.attackPhase === 2) { frontArmAngle = 1.2 * f; backArmAngle = 0.9 * f; }
+        else if (this.attackPhase === 3) { frontArmAngle = 0.5 * f; }
+      }
+    } 
+    // 3. 行走动画覆盖
+    else if (walking) {
+      frontArmAngle = armBaseAngle + walkAngle * 0.8;
+      backArmAngle = -armBaseAngle - walkAngle * 0.8;
+    }
+
+    // ----- 计算手臂关节 -----
+    const frontElbowX = shoulderX + Math.sin(frontArmAngle) * this.armLen * 0.6;
+    const frontElbowY = shoulderY + Math.cos(frontArmAngle) * this.armLen * 0.6;
+    const frontHandX = frontElbowX + Math.sin(frontArmAngle * 1.2) * this.armLen * 0.5;
+    const frontHandY = frontElbowY + Math.cos(frontArmAngle * 1.2) * this.armLen * 0.5;
+
+    const backElbowX = shoulderX + Math.sin(backArmAngle) * this.armLen * 0.5;
+    const backElbowY = shoulderY + Math.cos(backArmAngle) * this.armLen * 0.5;
+    const backHandX = backElbowX + Math.sin(backArmAngle * 1.1) * this.armLen * 0.5;
+    const backHandY = backElbowY + Math.cos(backArmAngle * 1.1) * this.armLen * 0.5;
+
+    // 画后臂
+    ctx.beginPath();
+    ctx.moveTo(shoulderX, shoulderY);
+    ctx.lineTo(backElbowX, backElbowY);
+    ctx.lineTo(backHandX, backHandY);
+    ctx.stroke();
+
+    // 画前臂
+    ctx.beginPath();
+    ctx.moveTo(shoulderX, shoulderY);
+    ctx.lineTo(frontElbowX, frontElbowY);
+    ctx.lineTo(frontHandX, frontHandY);
+    ctx.stroke();
+
+    // ----- 绘制武器 -----
+    const drawWeapon = (handX, handY, angle, isBackWeapon) => {
+      let wAngle;
+      if (this.isDefending) {
+        // 防御时武器横置
+        wAngle = Math.PI / 2 * f; 
+        if (this.weapon.heavy) wAngle = Math.PI / 2.2 * f;
+      } else if (this.isAttacking) {
+        if (this.isDouble) {
+          // 双持：只有正在攻击的手有攻击动作，另一只手保持
+          const isCurrentAttacker = (this.comboIndex === 0 && !isBackWeapon) || (this.comboIndex === 1 && isBackWeapon);
+          if (isCurrentAttacker) {
+            if (this.attackPhase === 1) wAngle = -1.3 * f;
+            else if (this.attackPhase === 2) wAngle = 1.4 * f;
+            else wAngle = 0.6 * f;
+          } else {
+            wAngle = angle;
+          }
+        } else {
+          if (this.attackPhase === 1) wAngle = -1.3 * f;
+          else if (this.attackPhase === 2) wAngle = 1.4 * f;
+          else wAngle = 0.6 * f;
+        }
+      } else {
+        wAngle = angle;
+      }
+
+      const wLen = this.weapon.len;
+      const wEndX = handX + Math.cos(wAngle - Math.PI/2) * wLen;
+      const wEndY = handY + Math.sin(wAngle - Math.PI/2) * wLen;
+
+      ctx.strokeStyle = this.weapon.color;
+      ctx.lineWidth = this.weapon.width;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(cx, cy - 30, 30, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(52, 152, 219, 0.7)';
-      ctx.lineWidth = 3;
+      ctx.moveTo(handX, handY);
+      ctx.lineTo(wEndX, wEndY);
+      ctx.stroke();
+
+      // 武器细节
+      if (this.weaponName === 'Axe' || this.weaponName === 'Big Sickle') {
+        ctx.fillStyle = this.weapon.color;
+        ctx.beginPath();
+        ctx.arc(wEndX, wEndY, this.weapon.width * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (this.weaponName === 'Spear') {
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.moveTo(wEndX, wEndY);
+        ctx.lineTo(wEndX + 10 * f, wEndY - 5);
+        ctx.lineTo(wEndX + 10 * f, wEndY + 5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (this.weaponName === 'Big Sword' || this.weaponName === 'Sword') {
+        ctx.lineWidth = this.weapon.width + 2;
+        ctx.beginPath();
+        ctx.moveTo(handX, handY);
+        ctx.lineTo(wEndX, wEndY);
+        ctx.stroke();
+      }
+    };
+
+    // 画后手武器（双持时）
+    if (this.isDouble) {
+      drawWeapon(backHandX, backHandY, backArmAngle, true);
+    } else if (this.isDefending) {
+      // 单持防御时，后手也抬起来辅助防御
+      drawWeapon(backHandX, backHandY, backArmAngle, true);
+    }
+
+    // 画前手武器
+    drawWeapon(frontHandX, frontHandY, frontArmAngle, false);
+
+    // ----- 防御盾特效 (增强视觉) -----
+    if (this.isDefending) {
+      // 蓝色光盾
+      const shieldX = shoulderX + 15 * f;
+      const shieldY = shoulderY + 8;
+      const grad = ctx.createRadialGradient(shieldX, shieldY, 5, shieldX, shieldY, 40);
+      grad.addColorStop(0, 'rgba(52, 152, 219, 0.4)');
+      grad.addColorStop(1, 'rgba(52, 152, 219, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(shieldX, shieldY, 40, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 盾的轮廓
+      ctx.strokeStyle = 'rgba(52, 152, 219, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(shieldX, shieldY, 35, -Math.PI * 0.4, Math.PI * 0.4);
       ctx.stroke();
     }
   }
 }
 
-// ============ GAME STATE ============
-let gameActive = false;
-let p1 = null, p2 = null;
-let frameCount = 0;
+// ============ 游戏状态 ============
+let gameActive = false, p1 = null, p2 = null, frameCount = 0;
 const keys = {};
-let gameOverShown = false;
 
-// ============ INPUT ============
-window.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
-  if (!gameActive) return;
   if (e.key === ' ') e.preventDefault();
 });
-window.addEventListener('keyup', (e) => {
-  keys[e.key.toLowerCase()] = false;
-});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-// Touch buttons
 document.querySelectorAll('.touch-btn').forEach(btn => {
   const key = btn.dataset.key;
-  const press = (e) => {
+  const press = e => {
     e.preventDefault();
     keys[key] = true;
-    if (gameActive && key === ' ' && p1) p1.attack();
-    if (gameActive && key === 'w' && p1) p1.jump();
-    if (gameActive && key === 's' && p1) p1.defend(true);
+    if (gameActive && p1) {
+      if (key === ' ') p1.attack();
+      if (key === 'w') p1.jump();
+      if (key === 's') p1.defend(true);
+    }
   };
-  const release = (e) => {
+  const release = e => {
     e.preventDefault();
     keys[key] = false;
-    if (gameActive && key === 's' && p1) p1.defend(false);
+    if (gameActive && p1 && key === 's') p1.defend(false);
   };
   btn.addEventListener('touchstart', press, { passive: false });
   btn.addEventListener('touchend', release, { passive: false });
@@ -485,35 +584,31 @@ document.querySelectorAll('.touch-btn').forEach(btn => {
   btn.addEventListener('mouseup', release);
 });
 
-// ============ MENU & START ============
 document.getElementById('start-btn').addEventListener('click', () => {
-  const pWeapon = document.getElementById('p-weapon').value;
-  const pColor = document.getElementById('p-color').value;
-  const pDouble = document.getElementById('p-double').checked;
-  const cWeapon = document.getElementById('c-weapon').value;
-  const cDouble = document.getElementById('c-double').checked;
-
+  const pW = document.getElementById('p-weapon').value;
+  const pC = document.getElementById('p-color').value;
+  const pD = document.getElementById('p-double').checked;
+  const cW = document.getElementById('c-weapon').value;
+  const cD = document.getElementById('c-double').checked;
   document.getElementById('menu').style.display = 'none';
-  startGame(pWeapon, pColor, pDouble, cWeapon, cDouble);
+  startGame(pW, pC, pD, cW, cD);
 });
 
-function startGame(pWeapon, pColor, pDouble, cWeapon, cDouble) {
-  p1 = new Stickman(200, pColor, pWeapon, pDouble, true);
-  p2 = new Stickman(800, '#e74c3c', cWeapon, cDouble, false);
+function startGame(pW, pC, pD, cW, cD) {
+  p1 = new Stickman(200, pC, pW, pD, true);
+  p2 = new Stickman(800, '#e74c3c', cW, cD, false);
   gameActive = true;
-  gameOverShown = false;
   frameCount = 0;
   loop();
 }
 
-// ============ AI ============
 function aiUpdate() {
   if (!p2 || !p1) return;
   const dist = Math.abs(p1.x - p2.x);
   const dir = p1.x > p2.x ? 1 : -1;
   const diff = document.getElementById('difficulty').value;
-
   const r = Math.random();
+
   if (diff === 'Easy') {
     if (r < 0.05) p2.move(dir);
     if (dist < p2.weapon.range && r < 0.05) p2.attack();
@@ -521,173 +616,113 @@ function aiUpdate() {
     if (dist > p2.weapon.range) p2.move(dir);
     else {
       if (r < 0.1) p2.attack();
-      if (p1.isAttacking && r < 0.1) p2.defend(true);
-      else p2.defend(false);
+      if (p1.isAttacking && r < 0.1) p2.defend(true); else p2.defend(false);
     }
-  } else { // Hard
+  } else {
     if (dist > p2.weapon.range) p2.move(dir);
     else {
       if (r < 0.2) p2.attack();
-      if (p1.isAttacking) p2.defend(true);
-      else p2.defend(false);
+      if (p1.isAttacking) p2.defend(true); else p2.defend(false);
     }
   }
 }
 
-// ============ BACKGROUND ============
 function drawBackground() {
-  // Sky
   const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-  grad.addColorStop(0, '#87CEEB');
-  grad.addColorStop(1, '#b0e0e6');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, GROUND_Y);
+  grad.addColorStop(0, '#87CEEB'); grad.addColorStop(1, '#b0e0e6');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, GROUND_Y);
 
-  // Clouds
   ctx.fillStyle = 'white';
   ctx.beginPath();
-  ctx.arc(150, 120, 40, 0, Math.PI * 2);
-  ctx.arc(200, 110, 50, 0, Math.PI * 2);
-  ctx.arc(250, 120, 40, 0, Math.PI * 2);
+  ctx.arc(150, 120, 40, 0, Math.PI * 2); ctx.arc(200, 110, 50, 0, Math.PI * 2); ctx.arc(250, 120, 40, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(750, 180, 35, 0, Math.PI * 2);
-  ctx.arc(800, 170, 45, 0, Math.PI * 2);
-  ctx.arc(850, 180, 35, 0, Math.PI * 2);
+  ctx.arc(750, 180, 35, 0, Math.PI * 2); ctx.arc(800, 170, 45, 0, Math.PI * 2); ctx.arc(850, 180, 35, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ground
-  ctx.fillStyle = '#27ae60';
-  ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
-  ctx.fillStyle = '#229954';
-  ctx.fillRect(0, GROUND_Y, W, 5);
+  ctx.fillStyle = '#27ae60'; ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+  ctx.fillStyle = '#229954'; ctx.fillRect(0, GROUND_Y, W, 5);
 
-  // UI Bar
-  ctx.fillStyle = '#34495e';
-  ctx.fillRect(0, 0, W, 60);
-  ctx.fillStyle = 'white';
-  ctx.font = 'bold 16px Arial';
-  ctx.textAlign = 'left';
-  ctx.fillText('YOU', 20, 30);
-  ctx.textAlign = 'right';
-  ctx.fillText('CPU', W - 20, 30);
+  ctx.fillStyle = '#34495e'; ctx.fillRect(0, 0, W, 60);
+  ctx.fillStyle = 'white'; ctx.font = 'bold 16px Arial';
+  ctx.textAlign = 'left'; ctx.fillText('YOU', 20, 30);
+  ctx.textAlign = 'right'; ctx.fillText('CPU', W - 20, 30);
 }
 
 function drawHealthBars() {
-  // Player health
   const p1HP = (p1.health / p1.maxHealth) * 300;
-  ctx.fillStyle = '#555';
-  ctx.fillRect(20, 40, 300, 15);
-  ctx.fillStyle = '#2ecc71';
-  ctx.fillRect(20, 40, p1HP, 15);
-
-  // CPU health
+  ctx.fillStyle = '#555'; ctx.fillRect(20, 40, 300, 15);
+  ctx.fillStyle = '#2ecc71'; ctx.fillRect(20, 40, p1HP, 15);
   const p2HP = (p2.health / p2.maxHealth) * 300;
-  ctx.fillStyle = '#555';
-  ctx.fillRect(W - 320, 40, 300, 15);
-  ctx.fillStyle = '#e74c3c';
-  ctx.fillRect(W - 320, 40, p2HP, 15);
-
-  // Health text
-  ctx.fillStyle = 'white';
-  ctx.font = '12px Arial';
-  ctx.textAlign = 'left';
-  ctx.fillText(Math.ceil(p1.health) + '/100', 20, 75);
-  ctx.textAlign = 'right';
-  ctx.fillText(Math.ceil(p2.health) + '/100', W - 20, 75);
+  ctx.fillStyle = '#555'; ctx.fillRect(W - 320, 40, 300, 15);
+  ctx.fillStyle = '#e74c3c'; ctx.fillRect(W - 320, 40, p2HP, 15);
+  ctx.fillStyle = 'white'; ctx.font = '12px Arial';
+  ctx.textAlign = 'left'; ctx.fillText(Math.ceil(p1.health) + '/100', 20, 75);
+  ctx.textAlign = 'right'; ctx.fillText(Math.ceil(p2.health) + '/100', W - 20, 75);
 }
 
-// ============ GAME LOOP ============
 function loop() {
   if (!gameActive) return;
   frameCount++;
 
-  // Player input
   if (keys['a']) p1.move(-1);
   if (keys['d']) p1.move(1);
   if (keys['w'] && !p1.isJumping) p1.jump();
   if (keys[' ']) p1.attack();
-  if (keys['s']) p1.defend(true); else p1.defend(false);
+  p1.defend(keys['s'] || false);
 
   p1.update();
   if (frameCount % 10 === 0) aiUpdate();
   p2.update();
 
-  // Hit detection
   if (p1.checkHit(p2)) p2.takeDamage(p1.weapon.dmg, p1.x);
   if (p2.checkHit(p1)) p1.takeDamage(p2.weapon.dmg, p2.x);
 
-  // Render
   ctx.clearRect(0, 0, W, H);
   drawBackground();
   p1.draw(ctx);
   p2.draw(ctx);
   drawHealthBars();
 
-  // Win check
   if (p1.health <= 0 || p2.health <= 0) {
     gameActive = false;
     showGameOver(p1.health <= 0 ? 'COMPUTER' : 'PLAYER');
     return;
   }
-
   requestAnimationFrame(loop);
 }
 
 function showGameOver(winner) {
   ctx.fillStyle = 'rgba(44, 62, 80, 0.95)';
   ctx.fillRect(250, 200, 500, 200);
-  ctx.strokeStyle = 'white';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'white'; ctx.lineWidth = 3;
   ctx.strokeRect(250, 200, 500, 200);
-
   ctx.fillStyle = winner === 'PLAYER' ? '#2ecc71' : '#e74c3c';
-  ctx.font = 'bold 42px Arial';
-  ctx.textAlign = 'center';
+  ctx.font = 'bold 42px Arial'; ctx.textAlign = 'center';
   ctx.fillText(winner + ' WINS!', W / 2, 290);
-
-  // Return button
-  ctx.fillStyle = '#3498db';
-  ctx.fillRect(W / 2 - 100, 330, 200, 50);
-  ctx.fillStyle = 'white';
-  ctx.font = 'bold 20px Arial';
-  ctx.fillText('RETURN TO MENU', W / 2, 362);
-
+  ctx.fillStyle = '#3498db'; ctx.fillRect(W / 2 - 100, 330, 200, 50);
+  ctx.fillStyle = 'white'; ctx.font = 'bold 20px Arial';
+  ctx.fillText('返回菜单 RETURN', W / 2, 362);
   canvas.addEventListener('click', handleReturnClick, { once: true });
   canvas.addEventListener('touchstart', handleReturnTouch, { once: true });
 }
-
 function handleReturnClick(e) {
-  const rect = canvas.getBoundingClientRect();
-  const scale = W / rect.width;
-  const mx = (e.clientX - rect.left) * scale;
-  const my = (e.clientY - rect.top) * scale;
-  if (mx > W/2 - 100 && mx < W/2 + 100 && my > 330 && my < 380) {
-    resetToMenu();
-  } else {
-    canvas.addEventListener('click', handleReturnClick, { once: true });
-  }
+  const r = canvas.getBoundingClientRect(); const s = W / r.width;
+  const mx = (e.clientX - r.left) * s, my = (e.clientY - r.top) * s;
+  if (mx > W/2 - 100 && mx < W/2 + 100 && my > 330 && my < 380) resetToMenu();
+  else canvas.addEventListener('click', handleReturnClick, { once: true });
 }
-
 function handleReturnTouch(e) {
   e.preventDefault();
-  const rect = canvas.getBoundingClientRect();
-  const scale = W / rect.width;
-  const touch = e.touches[0];
-  const mx = (touch.clientX - rect.left) * scale;
-  const my = (touch.clientY - rect.top) * scale;
-  if (mx > W/2 - 100 && mx < W/2 + 100 && my > 330 && my < 380) {
-    resetToMenu();
-  } else {
-    canvas.addEventListener('touchstart', handleReturnTouch, { once: true });
-  }
+  const r = canvas.getBoundingClientRect(); const s = W / r.width;
+  const t = e.touches[0];
+  const mx = (t.clientX - r.left) * s, my = (t.clientY - r.top) * s;
+  if (mx > W/2 - 100 && mx < W/2 + 100 && my > 330 && my < 380) resetToMenu();
+  else canvas.addEventListener('touchstart', handleReturnTouch, { once: true });
 }
-
 function resetToMenu() {
   document.getElementById('menu').style.display = 'flex';
-  p1 = null;
-  p2 = null;
-  gameActive = false;
+  p1 = null; p2 = null; gameActive = false;
 }
 </script>
 </body>
