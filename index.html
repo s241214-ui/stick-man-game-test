@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>火柴人武器大师 v4 - 側面關節骨骼</title>
+<title>火柴人武器大師 - 專屬連段終極版</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body {
-    background: #1a1a2e; /* 深色背景 */
+    background: #121212;
     display: flex; justify-content: center; align-items: center;
     height: 100vh; overflow: hidden;
     font-family: 'Arial', sans-serif; color: white;
@@ -15,33 +15,35 @@
   #game-container {
     position: relative; width: 1000px; height: 600px;
     max-width: 100vw; max-height: 100vh;
-    background: #2c3e50; /* 遊戲區背景 */
-    border-radius: 12px;
-    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    background: #1e1e24;
+    border-radius: 12px; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
   }
-  canvas { display: block; width: 100%; height: 100%; border-radius: 12px; }
+  canvas { display: block; width: 100%; height: 100%; }
   
   /* 選單 */
   #menu {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     background: rgba(10, 15, 20, 0.95);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 12px; border-radius: 12px; z-index: 10; padding: 20px; overflow-y: auto;
+    gap: 12px; z-index: 10; padding: 20px; overflow-y: auto;
   }
-  #menu h1 { font-size: 34px; margin-bottom: 8px; text-shadow: 2px 2px 4px #000; }
+  #menu h1 { font-size: 36px; margin-bottom: 10px; text-shadow: 0 0 10px #3498db; color: #fff; }
   .menu-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
-  .menu-box { background: #1e2a38; padding: 14px 18px; border-radius: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 210px; border: 1px solid #34495e; }
-  .menu-box h2 { font-size: 17px; margin-bottom: 4px; }
-  .menu-box label { font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-  select, input[type="color"] { padding: 4px; border-radius: 4px; border: none; font-size: 13px; }
-  input[type="checkbox"] { width: 18px; height: 18px; }
+  .menu-box { background: #2a2a35; padding: 16px 20px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 220px; border: 1px solid #444; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+  .menu-box h2 { font-size: 18px; margin-bottom: 6px; border-bottom: 1px solid #444; padding-bottom: 4px; }
+  .menu-box label { font-size: 14px; display: flex; justify-content: space-between; align-items: center; margin-top: 4px;}
+  select, input[type="color"] { padding: 5px; border-radius: 5px; border: none; font-size: 14px; background: #111; color: white; cursor: pointer;}
+  input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer;}
   #start-btn {
-    margin-top: 14px; padding: 12px 40px; font-size: 20px; font-weight: bold;
-    background: #2ecc71; color: white; border: none; border-radius: 8px; cursor: pointer; transition: transform 0.1s;
+    margin-top: 20px; padding: 14px 50px; font-size: 22px; font-weight: bold;
+    background: linear-gradient(135deg, #2ecc71, #27ae60); color: white; border: none;
+    border-radius: 8px; cursor: pointer; transition: transform 0.1s, box-shadow 0.1s;
+    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
   }
-  #start-btn:hover { background: #27ae60; transform: scale(1.05); }
+  #start-btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(46, 204, 113, 0.6); }
 
-  /* 控制按鈕 (永久顯示) */
+  /* 控制按鈕 */
   #controls {
     position: absolute; bottom: 20px; left: 0; width: 100%;
     display: flex; justify-content: space-between; padding: 0 40px;
@@ -55,10 +57,9 @@
     color: white; font-size: 24px; font-weight: bold;
     display: flex; align-items: center; justify-content: center;
     user-select: none; -webkit-user-select: none;
-    backdrop-filter: blur(4px);
-    transition: background 0.1s;
+    backdrop-filter: blur(4px); transition: background 0.1s, transform 0.1s;
   }
-  .btn:active { background: rgba(255, 255, 255, 0.4); }
+  .btn:active { background: rgba(255, 255, 255, 0.3); transform: scale(0.95); }
   .btn-atk { background: rgba(231, 76, 60, 0.3); border-color: #e74c3c; }
   .btn-def { background: rgba(52, 152, 219, 0.3); border-color: #3498db; }
 </style>
@@ -68,54 +69,53 @@
   <canvas id="gameCanvas" width="1000" height="600"></canvas>
   
   <div id="menu">
-    <h1>⚔️ WEAPON MASTER v4 ⚔️</h1>
+    <h1>⚔️ WEAPON MASTER ⚔️</h1>
     <div class="menu-row">
       <div class="menu-box">
         <h2 style="color:#3498db;">玩家 PLAYER</h2>
         <label>武器 Weapon:
           <select id="p-weapon">
-            <option value="Sword">剑 Sword</option>
+            <option value="Sword">劍 Sword</option>
             <option value="Huge Knife">大砍刀 Huge Knife</option>
-            <option value="Big Sword">巨剑 Big Sword</option>
-            <option value="Axe">斧头 Axe</option>
-            <option value="Spear">长矛 Spear</option>
-            <option value="Big Sickle">巨镰 Big Sickle</option>
+            <option value="Big Sword">巨劍 Big Sword</option>
+            <option value="Axe">斧頭 Axe</option>
+            <option value="Spear">長矛 Spear</option>
+            <option value="Big Sickle">巨鐮 Big Sickle</option>
             <option value="Small Knife">小刀 Small Knife</option>
           </select>
         </label>
-        <label>颜色 Color: <input type="color" id="p-color" value="#3498db"></label>
-        <label>双持 Double Wield: <input type="checkbox" id="p-double"></label>
+        <label>顏色 Color: <input type="color" id="p-color" value="#3498db"></label>
+        <label>雙持 Double Wield: <input type="checkbox" id="p-double"></label>
       </div>
       <div class="menu-box">
-        <h2 style="color:#e74c3c;">电脑 COMPUTER</h2>
+        <h2 style="color:#e74c3c;">電腦 COMPUTER</h2>
         <label>武器 Weapon:
           <select id="c-weapon">
-            <option value="Sword">剑 Sword</option>
+            <option value="Sword">劍 Sword</option>
             <option value="Huge Knife">大砍刀 Huge Knife</option>
-            <option value="Big Sword">巨剑 Big Sword</option>
-            <option value="Axe">斧头 Axe</option>
-            <option value="Spear">长矛 Spear</option>
-            <option value="Big Sickle">巨镰 Big Sickle</option>
+            <option value="Big Sword">巨劍 Big Sword</option>
+            <option value="Axe">斧頭 Axe</option>
+            <option value="Spear">長矛 Spear</option>
+            <option value="Big Sickle">巨鐮 Big Sickle</option>
             <option value="Small Knife">小刀 Small Knife</option>
           </select>
         </label>
-        <label>双持 Double Wield: <input type="checkbox" id="c-double"></label>
+        <label>雙持 Double Wield: <input type="checkbox" id="c-double"></label>
       </div>
       <div class="menu-box">
-        <h2>难度 DIFFICULTY</h2>
-        <label>AI 等级:
+        <h2>難度 DIFFICULTY</h2>
+        <label>AI 等級:
           <select id="difficulty">
-            <option value="Easy">简单 Easy</option>
+            <option value="Easy">簡單 Easy</option>
             <option value="Medium" selected>普通 Medium</option>
-            <option value="Hard">困难 Hard</option>
+            <option value="Hard">困難 Hard</option>
           </select>
         </label>
       </div>
     </div>
-    <button id="start-btn">开始战斗 START FIGHT</button>
+    <button id="start-btn">開始戰鬥 START FIGHT</button>
   </div>
 
-  <!-- 永遠顯示的控制按鈕 -->
   <div id="controls">
     <div class="btn-group">
       <div class="btn" data-key="a">◀</div>
@@ -134,13 +134,13 @@
 const W = 1000, H = 600, GROUND_Y = 520, GRAVITY = 1.8;
 
 const WEAPONS = {
-  "Sword":      { dmg:10, speed:20, def:0.8, range:80,  heavy:false, len:45, width:4, color:"#c0c0c0", style:"balanced" },
-  "Huge Knife": { dmg:25, speed:40, def:0.5, range:95,  heavy:true,  len:70, width:9, color:"#808080", style:"heavy" },
-  "Big Sword":  { dmg:15, speed:30, def:0.7, range:105, heavy:true,  len:80, width:6, color:"#e0e0e0", style:"heavy" },
-  "Axe":        { dmg:20, speed:35, def:0.6, range:90,  heavy:true,  len:65, width:10,color:"#8B4513", style:"heavy" },
-  "Spear":      { dmg:8,  speed:10, def:0.4, range:130, heavy:false, len:100,width:3, color:"#FFD700", style:"spear" },
-  "Big Sickle": { dmg:30, speed:45, def:0.5, range:100, heavy:true,  len:75, width:8, color:"#8B0000", style:"reaper" },
-  "Small Knife":{ dmg:5,  speed:8,  def:0.3, range:60,  heavy:false, len:30, width:3, color:"#c0c0c0", style:"knife" }
+  "Sword":      { dmg:10, speed:20, def:0.8, range:85,  heavy:false, len:55, width:4, color:"#dcdcdc", style:"balanced", combo:"balanced" },
+  "Huge Knife": { dmg:25, speed:40, def:0.5, range:95,  heavy:true,  len:75, width:9, color:"#a0a0a0", style:"heavy",    combo:"heavy_chop" },
+  "Big Sword":  { dmg:15, speed:30, def:0.7, range:110, heavy:true,  len:85, width:6, color:"#ffffff", style:"heavy",    combo:"great_swing" },
+  "Axe":        { dmg:20, speed:35, def:0.6, range:90,  heavy:true,  len:65, width:10,color:"#8B4513", style:"heavy",    combo:"heavy_chop" },
+  "Spear":      { dmg:8,  speed:10, def:0.4, range:140, heavy:false, len:110,width:3, color:"#e6c200", style:"spear",    combo:"pierce" },
+  "Big Sickle": { dmg:30, speed:45, def:0.5, range:100, heavy:true,  len:80, width:8, color:"#8B0000", style:"reaper",   combo:"reap" },
+  "Small Knife":{ dmg:5,  speed:8,  def:0.3, range:65,  heavy:false, len:35, width:3, color:"#dcdcdc", style:"knife",    combo:"stab" }
 };
 
 const canvas = document.getElementById('gameCanvas');
@@ -156,7 +156,7 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// ============ 火柴人 (關節骨骼版本) ============
+// ============ 火柴人 (放大版) ============
 class Stickman {
   constructor(x, color, weaponName, isDouble, isPlayer) {
     this.x = x;
@@ -175,53 +175,63 @@ class Stickman {
     }
     this.defense = this.weapon.def;
     this.style = this.weapon.style;
+    this.comboStyle = this.isDouble ? "dual_" + this.weapon.combo : this.weapon.combo;
 
     this.facing = isPlayer ? 1 : -1;
     this.vx = 0; this.vy = 0;
     this.isJumping = false;
     this.isAttacking = false;
     this.isDefending = false;
-    this.attackTimer = 0;
     this.attackPhase = 0;
+    this.attackTimer = 0;
     this.attackCooldown = 0;
+    this.comboCount = 0; 
+    this.comboTimer = 0; 
     this.hitStun = 0;
     this.animTick = 0;
     this.walkCycle = 0;
     this.hasHitThisSwing = false;
-    this.comboIndex = 0;
 
-    // 骨骼長度 (側面視角)
-    this.neckLen = 12;    // 脖子
-    this.torsoLen = 35;   // 軀幹
-    this.upperArm = 18;   // 上臂
-    this.lowerArm = 18;   // 下臂
-    this.upperLeg = 20;   // 大腿
-    this.lowerLeg = 20;   // 小腿
-    this.headR = 11;
+    // 骨骼放大 (原基礎上增加約 1.3 倍)
+    this.neckLen = 16;
+    this.torsoLen = 48;
+    this.upperArm = 28;
+    this.lowerArm = 28;
+    this.upperLeg = 30;
+    this.lowerLeg = 30;
+    this.headR = 15;
   }
 
   move(dir) {
     if (this.hitStun > 0) return;
     if (this.isAttacking && this.attackPhase < 3) return;
-    this.vx = dir * 5;
+    this.vx = dir * 6; // 移動速度稍微加快配合體型
     this.facing = dir;
   }
 
   jump() {
     if (!this.isJumping && !this.isAttacking) {
       this.isJumping = true;
-      this.vy = -16;
+      this.vy = -18; // 跳更高
     }
   }
 
   attack() {
-    if (this.attackCooldown <= 0 && !this.isAttacking && this.hitStun <= 0) {
+    if (this.hitStun > 0) return;
+    if (this.attackCooldown <= 0 && !this.isAttacking) {
       this.isAttacking = true;
       this.attackPhase = 1;
-      this.attackTimer = this.weapon.heavy ? 14 : 8;
+      
+      if (this.comboTimer > 0) {
+        this.comboCount = (this.comboCount % 3) + 1;
+      } else {
+        this.comboCount = 1;
+      }
+      this.comboTimer = 35; // 連段輸入窗口
+
+      this.attackTimer = this.weapon.heavy ? 16 : 10;
       this.attackCooldown = this.weapon.speed;
       this.hasHitThisSwing = false;
-      if (this.isDouble) this.comboIndex = (this.comboIndex + 1) % 2;
     }
   }
 
@@ -248,8 +258,8 @@ class Stickman {
     if (Math.abs(this.vx) > 0) this.vx *= 0.8;
     if (Math.abs(this.vx) < 0.5) this.vx = 0;
 
-    if (this.x < 50) this.x = 50;
-    if (this.x > W - 50) this.x = W - 50;
+    if (this.x < 60) this.x = 60;
+    if (this.x > W - 60) this.x = W - 60;
 
     this.animTick++;
 
@@ -262,12 +272,13 @@ class Stickman {
 
     if (this.attackCooldown > 0) this.attackCooldown--;
     if (this.hitStun > 0) this.hitStun--;
+    if (this.comboTimer > 0) this.comboTimer--;
 
     if (this.isAttacking) {
       this.attackTimer--;
       if (this.attackTimer <= 0) {
-        if (this.attackPhase === 1) { this.attackPhase = 2; this.attackTimer = 6; }
-        else if (this.attackPhase === 2) { this.attackPhase = 3; this.attackTimer = 12; }
+        if (this.attackPhase === 1) { this.attackPhase = 2; this.attackTimer = 8; }
+        else if (this.attackPhase === 2) { this.attackPhase = 3; this.attackTimer = 14; }
         else if (this.attackPhase === 3) { this.isAttacking = false; this.attackPhase = 0; }
       }
     }
@@ -276,7 +287,7 @@ class Stickman {
   checkHit(target) {
     if (!this.isAttacking || this.attackPhase !== 2 || this.hasHitThisSwing) return false;
     const dist = Math.abs(this.x - target.x);
-    if (dist < this.weapon.range) {
+    if (dist < this.weapon.range + 20) { // 攻擊判定稍微放寬配合體型
       if ((target.x > this.x && this.facing === 1) || (target.x < this.x && this.facing === -1)) {
         this.hasHitThisSwing = true;
         return true;
@@ -291,404 +302,241 @@ class Stickman {
     const hitFlash = this.hitStun > 0 && Math.floor(this.hitStun / 3) % 2 === 0;
     const bodyColor = hitFlash ? '#ff3333' : this.color;
 
-    // --- 基礎關節位置計算 ---
-    // 骨盆 (Pivot)
+    // 1. 基礎關節位置
     let pelvisY = this.y - this.upperLeg - this.lowerLeg;
     let pelvisX = this.x;
     
-    // 站立姿態微調 (重武器會蹲低)
     let crouch = 0;
     if (this.style === 'heavy') crouch = 10;
-    if (this.isDefending) crouch += 5;
+    if (this.isDefending) crouch += 8;
     pelvisY += crouch;
 
-    // 軀幹與頭部角度 (前傾/後仰)
+    // 軀幹與頭部角度
     let torsoAngle = 0;
     if (this.style === 'heavy') torsoAngle = 0.15 * f;
-    if (this.isDefending) torsoAngle = -0.2 * f;
+    if (this.isDefending) torsoAngle = -0.25 * f;
     
+    // 根據武器與連段改變軀幹傾斜
+    if (this.isAttacking) {
+      if (this.comboStyle.includes("heavy") || this.comboStyle.includes("great")) {
+        torsoAngle = (this.attackPhase === 1 ? -0.4 : 0.6) * f; // 重擊大幅前傾
+      } else if (this.comboStyle.includes("pierce") || this.comboStyle.includes("stab")) {
+        torsoAngle = (this.attackPhase === 1 ? -0.1 : 0.3) * f; // 刺擊微前傾
+      } else {
+        torsoAngle = (this.attackPhase === 1 ? -0.3 : 0.4) * f; // 其他武器前傾
+      }
+    }
+
     const neckX = pelvisX + Math.sin(torsoAngle) * this.torsoLen;
     const neckY = pelvisY - Math.cos(torsoAngle) * this.torsoLen;
     
-    const headAngle = torsoAngle * 0.5; // 頭部稍微回正
+    const headAngle = torsoAngle * 0.5;
     const headX = neckX + Math.sin(headAngle) * this.neckLen;
     const headY = neckY - Math.cos(headAngle) * this.neckLen;
 
-    // --- 腿部關節 (膝蓋必須向前彎) ---
+    // 2. 腿部關節
     const legSwing = (Math.abs(this.vx) > 0.5 && !this.isJumping) ? Math.sin(this.walkCycle) * 0.6 : 0;
-    
     let lKneeAngle = 0, rKneeAngle = 0;
-    if (this.isJumping) {
-      lKneeAngle = 0.8; rKneeAngle = -0.4; // 空中收腿
-    } else if (Math.abs(this.vx) > 0.5) {
-      lKneeAngle = Math.max(0, legSwing * 2); // 走路抬腿
-      rKneeAngle = Math.max(0, -legSwing * 2);
-    } else {
-      lKneeAngle = 0.1; rKneeAngle = 0.1; // 站立微彎
+    if (this.isJumping) { lKneeAngle = 0.8; rKneeAngle = -0.4; }
+    else if (Math.abs(this.vx) > 0.5) { lKneeAngle = Math.max(0, legSwing * 2); rKneeAngle = Math.max(0, -legSwing * 2); }
+    else { lKneeAngle = 0.1; rKneeAngle = 0.1; }
+
+    // 攻擊時踏弓箭步
+    let lStep = 0, rStep = 0;
+    if (this.isAttacking && this.attackPhase === 2) {
+      lStep = 15 * f; // 前腳踏出
+      rStep = -10 * f; // 後腳蹬地
     }
 
-    // 左腿 (前腿)
-    const lHipX = pelvisX - 5 * f;
-    const lHipY = pelvisY + 2;
+    const lHipX = pelvisX - 6 * f; const lHipY = pelvisY + 2;
     const lKneeX = lHipX + Math.sin(legSwing + lKneeAngle) * this.upperLeg;
     const lKneeY = lHipY + Math.cos(legSwing + lKneeAngle) * this.upperLeg;
-    const lAnkleX = lKneeX + Math.sin(legSwing - lKneeAngle) * this.lowerLeg;
+    const lAnkleX = lKneeX + Math.sin(legSwing - lKneeAngle) * this.lowerLeg + lStep;
     const lAnkleY = lKneeY + Math.cos(legSwing - lKneeAngle) * this.lowerLeg;
     
-    // 右腿 (後腿)
-    const rHipX = pelvisX + 5 * f;
-    const rHipY = pelvisY + 2;
+    const rHipX = pelvisX + 6 * f; const rHipY = pelvisY + 2;
     const rKneeX = rHipX + Math.sin(-legSwing + rKneeAngle) * this.upperLeg;
     const rKneeY = rHipY + Math.cos(-legSwing + rKneeAngle) * this.upperLeg;
-    const rAnkleX = rKneeX + Math.sin(-legSwing - rKneeAngle) * this.lowerLeg;
+    const rAnkleX = rKneeX + Math.sin(-legSwing - rKneeAngle) * this.lowerLeg + rStep;
     const rAnkleY = rKneeY + Math.cos(-legSwing - rKneeAngle) * this.lowerLeg;
 
-    // --- 手臂關節 (手肘必須向後彎) ---
+    // 3. 手臂與武器角度計算 (核心連段邏輯)
     let frontArmAngle = 0;
-    let backArmAngle = 0;
-    let elbowBend = 0.3; // 手肘彎曲角度
+    let backArmAngle = 0.5; 
+    let elbowBend = 0.4;
 
-    // 根據狀態調整手臂
+    const c1 = this.attackPhase === 1;
+    const c2 = this.attackPhase === 2;
+    const c3 = this.attackPhase === 3;
+
+    // 判斷當前連段風格與段數
+    const style = this.comboStyle;
+    const combo = this.comboCount;
+
     if (this.isAttacking) {
-      if (this.attackPhase === 1) { frontArmAngle = -1.5 * f; elbowBend = 1.5; } // 蓄力
-      else if (this.attackPhase === 2) { frontArmAngle = 1.2 * f; elbowBend = 0.1; } // 揮擊
-      else { frontArmAngle = 0.5 * f; elbowBend = 0.5; }
-    } else if (this.isDefending) {
-      frontArmAngle = -0.8 * f; elbowBend = 1.8;
-    } else if (Math.abs(this.vx) > 0.5) {
-      frontArmAngle = Math.sin(this.walkCycle) * 0.5;
-      elbowBend = 0.5;
-    } else {
+      if (style === "balanced" || style === "dual_balanced") {
+        // 劍：1段橫斬，2段反手，3段突刺
+        if (combo === 1) {
+          frontArmAngle = c1 ? -1.0 : (c2 ? 1.6 : 0.6);
+          elbowBend = c1 ? 1.5 : 0.1;
+        } else if (combo === 2) {
+          frontArmAngle = c1 ? 0.5 : (c2 ? -1.4 : -0.5);
+          elbowBend = c1 ? 1.2 : 0.2;
+        } else {
+          frontArmAngle = c1 ? -1.2 : (c2 ? 1.4 : 0.5);
+          elbowBend = c1 ? 1.8 : 0.0;
+        }
+      } 
+      else if (style === "heavy_chop") {
+        // 大砍刀/斧頭：極大開大闔，高舉重劈
+        if (combo === 1) {
+          frontArmAngle = c1 ? -1.8 : (c2 ? 1.6 : 0.8);
+          elbowBend = c1 ? 1.5 : 0.1;
+        } else if (combo === 2) {
+          frontArmAngle = c1 ? 0.8 : (c2 ? -1.6 : -0.5);
+          elbowBend = c1 ? 1.2 : 0.2;
+        } else {
+          frontArmAngle = c1 ? -2.0 : (c2 ? 1.8 : 0.6);
+          elbowBend = c1 ? 1.8 : 0.0;
+        }
+      }
+      else if (style === "great_swing" || style === "dual_great_swing") {
+        // 巨劍：大迴旋，帶動全身
+        if (combo === 1) {
+          frontArmAngle = c1 ? -1.5 : (c2 ? 1.8 : 0.6);
+          elbowBend = c1 ? 1.0 : 0.1;
+        } else if (combo === 2) {
+          frontArmAngle = c1 ? 0.2 : (c2 ? -1.8 : -0.6);
+          elbowBend = c1 ? 1.0 : 0.1;
+        } else {
+          frontArmAngle = c1 ? -2.2 : (c2 ? 2.0 : 0.5);
+          elbowBend = c1 ? 1.2 : 0.0;
+        }
+      }
+      else if (style === "pierce" || style === "dual_pierce") {
+        // 長矛：極速前刺，收招快
+        if (combo === 1) { frontArmAngle = c1 ? -0.5 : (c2 ? 1.4 : 0.4); elbowBend = c1 ? 1.5 : 0.0; }
+        else if (combo === 2) { frontArmAngle = c1 ? -0.2 : (c2 ? 1.2 : 0.4); elbowBend = c1 ? 1.2 : 0.0; }
+        else { frontArmAngle = c1 ? -0.8 : (c2 ? 1.6 : 0.5); elbowBend = c1 ? 1.8 : 0.0; }
+      }
+      else if (style === "reap" || style === "dual_reap") {
+        // 巨鐮：由下往上撈擊，帶有死亡氣息
+        if (combo === 1) { frontArmAngle = c1 ? 0.8 : (c2 ? -1.5 : -0.5); elbowBend = c1 ? 1.0 : 0.1; }
+        else if (combo === 2) { frontArmAngle = c1 ? -1.5 : (c2 ? 1.8 : 0.5); elbowBend = c1 ? 1.2 : 0.1; }
+        else { frontArmAngle = c1 ? 1.0 : (c2 ? -1.8 : -0.6); elbowBend = c1 ? 1.0 : 0.0; }
+      }
+      else if (style === "stab" || style === "dual_stab") {
+        // 小刀：極近距離瘋狂連刺
+        if (combo === 1) { frontArmAngle = c1 ? -0.3 : (c2 ? 1.2 : 0.5); elbowBend = c1 ? 1.5 : 0.0; }
+        else if (combo === 2) { frontArmAngle = c1 ? -0.1 : (c2 ? 1.0 : 0.5); elbowBend = c1 ? 1.8 : 0.0; }
+        else { frontArmAngle = c1 ? -0.5 : (c2 ? 1.4 : 0.6); elbowBend = c1 ? 1.2 : 0.0; }
+      }
+
+      // 雙持時，後手根據前手進行反向或交替動作
+      if (this.isDouble) {
+        if (combo === 1) backArmAngle = c1 ? -0.5 : (c2 ? -0.8 : 0.2);
+        else if (combo === 2) backArmAngle = c1 ? 0.8 : (c2 ? 1.5 : 0.5); // 後手補刀
+        else backArmAngle = c1 ? -0.8 : (c2 ? -1.2 : -0.2);
+      } else {
+        backArmAngle = -0.5;
+      }
+    } 
+    else if (this.isDefending) {
+      frontArmAngle = -0.6 * f; elbowBend = 1.8;
+      backArmAngle = 0.6 * f;
+    } 
+    else if (Math.abs(this.vx) > 0.5) {
+      frontArmAngle = Math.sin(this.walkCycle) * 0.5; elbowBend = 0.5;
+      backArmAngle = -Math.sin(this.walkCycle) * 0.5;
+    } 
+    else {
       // 待機姿勢
-      if (this.style === 'balanced') frontArmAngle = 0.2 * f;
-      if (this.style === 'heavy') frontArmAngle = 0.4 * f;
-      if (this.style === 'spear') frontArmAngle = -0.2 * f;
+      if (this.style === 'balanced') { frontArmAngle = 0.2 * f; backArmAngle = -0.2 * f; }
+      if (this.style === 'heavy') { frontArmAngle = 0.4 * f; backArmAngle = -0.3 * f; }
+      if (this.style === 'spear') { frontArmAngle = -0.2 * f; backArmAngle = 0.2 * f; }
+      if (this.style === 'reaper') { frontArmAngle = -0.3 * f; backArmAngle = 0.3 * f; }
+      if (this.style === 'knife') { frontArmAngle = 0.1 * f; backArmAngle = -0.1 * f; }
     }
 
-    // 前臂 (持武器)
-    const shoulderX = neckX + Math.sin(torsoAngle) * 5;
-    const shoulderY = neckY + Math.cos(torsoAngle) * 5;
+    // 計算關節點
+    const shoulderX = neckX + Math.sin(torsoAngle) * 6;
+    const shoulderY = neckY + Math.cos(torsoAngle) * 6;
     
     const frontElbowX = shoulderX + Math.sin(frontArmAngle) * this.upperArm;
     const frontElbowY = shoulderY + Math.cos(frontArmAngle) * this.upperArm;
     const frontHandX = frontElbowX + Math.sin(frontArmAngle + elbowBend * f) * this.lowerArm;
     const frontHandY = frontElbowY + Math.cos(frontArmAngle + elbowBend * f) * this.lowerArm;
 
-    // 後臂 (平衡)
-    const backElbowX = shoulderX - Math.sin(0.5 * f) * this.upperArm * 0.8;
-    const backElbowY = shoulderY + Math.cos(0.5 * f) * this.upperArm * 0.8;
-    const backHandX = backElbowX + Math.sin(-0.5 * f) * this.lowerArm;
-    const backHandY = backElbowY + Math.cos(-0.5 * f) * this.lowerArm;
+    const backElbowX = shoulderX - Math.sin(backArmAngle) * this.upperArm * 0.8;
+    const backElbowY = shoulderY + Math.cos(backArmAngle) * this.upperArm * 0.8;
+    const backHandX = backElbowX + Math.sin(backArmAngle + 0.5 * f) * this.lowerArm;
+    const backHandY = backElbowY + Math.cos(backArmAngle + 0.5 * f) * this.lowerArm;
 
     // ==================== 開始繪圖 ====================
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // 1. 畫後腿
-    ctx.strokeStyle = bodyColor;
+    // 畫後腿
+    ctx.strokeStyle = bodyColor; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(rHipX, rHipY); ctx.lineTo(rKneeX, rKneeY); ctx.lineTo(rAnkleX, rAnkleY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rAnkleX, rAnkleY); ctx.lineTo(rAnkleX + 12 * f, rAnkleY); ctx.stroke();
+
+    // 畫後臂
     ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(rHipX, rHipY);
-    ctx.lineTo(rKneeX, rKneeY);
-    ctx.lineTo(rAnkleX, rAnkleY);
-    ctx.stroke();
-    // 後腳掌
-    ctx.beginPath();
-    ctx.moveTo(rAnkleX, rAnkleY);
-    ctx.lineTo(rAnkleX + 10 * f, rAnkleY);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(backElbowX, backElbowY); ctx.lineTo(backHandX, backHandY); ctx.stroke();
 
-    // 2. 畫後臂
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX, shoulderY);
-    ctx.lineTo(backElbowX, backElbowY);
-    ctx.lineTo(backHandX, backHandY);
-    ctx.stroke();
+    // 畫軀幹
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(pelvisX, pelvisY); ctx.lineTo(neckX, neckY); ctx.stroke();
 
-    // 3. 畫軀幹
+    // 畫前腿
     ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(pelvisX, pelvisY);
-    ctx.lineTo(neckX, neckY);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lHipX, lHipY); ctx.lineTo(lKneeX, lKneeY); ctx.lineTo(lAnkleX, lAnkleY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lAnkleX, lAnkleY); ctx.lineTo(lAnkleX + 12 * f, lAnkleY); ctx.stroke();
 
-    // 4. 畫前腿
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(lHipX, lHipY);
-    ctx.lineTo(lKneeX, lKneeY);
-    ctx.lineTo(lAnkleX, lAnkleY);
-    ctx.stroke();
-    // 前腳掌
-    ctx.beginPath();
-    ctx.moveTo(lAnkleX, lAnkleY);
-    ctx.lineTo(lAnkleX + 10 * f, lAnkleY);
-    ctx.stroke();
-
-    // 5. 畫頭部
-    ctx.beginPath();
-    ctx.arc(headX, headY, this.headR, 0, Math.PI * 2);
-    ctx.fillStyle = bodyColor;
-    ctx.fill();
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // 畫頭部
+    ctx.beginPath(); ctx.arc(headX, headY, this.headR, 0, Math.PI * 2);
+    ctx.fillStyle = bodyColor; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
     // 眼睛
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.arc(headX + 4 * f, headY - 2, 2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(headX + 5 * f, headY - 3, 3, 0, Math.PI * 2); ctx.fill();
 
-    // 6. 畫前臂
-    ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX, shoulderY);
-    ctx.lineTo(frontElbowX, frontElbowY);
-    ctx.lineTo(frontHandX, frontHandY);
-    ctx.stroke();
+    // 畫前臂
+    ctx.strokeStyle = bodyColor; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(frontElbowX, frontElbowY); ctx.lineTo(frontHandX, frontHandY); ctx.stroke();
 
-    // 7. 畫關節點 (紫色圈圈，如你圖所示)
-    const drawJoint = (x, y, r=4) => {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff00ff'; // 紫色
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    };
-    // 肩膀、手肘、手腕
-    drawJoint(shoulderX, shoulderY, 5);
-    drawJoint(frontElbowX, frontElbowY, 4);
-    drawJoint(frontHandX, frontHandY, 3);
-    // 髖部、膝蓋、腳踝
-    drawJoint(lHipX, lHipY, 5);
-    drawJoint(lKneeX, lKneeY, 4);
-    drawJoint(lAnkleX, lAnkleY, 3);
-
-    // --- 畫武器 ---
-    const drawWeapon = (hx, hy, angle) => {
-      let wAngle = angle;
+    // --- 精緻武器繪製 ---
+    const drawWeapon = (hx, hy, armAngle, isFront) => {
+      let wAngle = armAngle;
       if (this.isAttacking) {
-        if (this.attackPhase === 1) wAngle = -1.5 * f;
-        else if (this.attackPhase === 2) wAngle = 1.4 * f;
+        // 根據不同連段改變武器自身相對於手臂的角度
+        if (this.comboCount === 1) wAngle = (this.attackPhase === 1 ? -0.8 : 1.6) * f;
+        if (this.comboCount === 2) wAngle = (this.attackPhase === 1 ? 0.5 : -1.5) * f;
+        if (this.comboCount === 3) wAngle = (this.attackPhase === 1 ? -1.8 : 1.8) * f;
+      } else if (this.isDefending) {
+        wAngle = Math.PI / 2 * f;
       }
+
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(wAngle);
       
-      const wLen = this.weapon.len;
-      const wEndX = hx + Math.cos(wAngle - Math.PI/2) * wLen;
-      const wEndY = hy + Math.sin(wAngle - Math.PI/2) * wLen;
+      const dir = f; 
+      const L = this.weapon.len;
+      const w = this.weapon.width;
+      
+      ctx.fillStyle = this.weapon.color;
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 2;
 
-      ctx.strokeStyle = this.weapon.color;
-      ctx.lineWidth = this.weapon.width;
-      ctx.beginPath();
-      ctx.moveTo(hx, hy);
-      ctx.lineTo(wEndX, wEndY);
-      ctx.stroke();
-
-      // 武器細節
-      if (this.weaponName === 'Axe' || this.weaponName === 'Big Sickle') {
-        ctx.fillStyle = this.weapon.color;
-        ctx.beginPath();
-        ctx.arc(wEndX, wEndY, this.weapon.width * 1.5, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (this.weaponName === 'Spear') {
-        ctx.fillStyle = '#FFD700';
-        ctx.beginPath();
-        ctx.moveTo(wEndX, wEndY);
-        ctx.lineTo(wEndX + 10 * f, wEndY - 5);
-        ctx.lineTo(wEndX + 10 * f, wEndY + 5);
-        ctx.closePath();
-        ctx.fill();
-      }
-    };
-
-    drawWeapon(frontHandX, frontHandY, frontArmAngle);
-
-    // 雙持武器
-    if (this.isDouble) {
-      drawWeapon(backHandX, backHandY, backArmAngle);
-    }
-
-    // 防禦特效
-    if (this.isDefending) {
-      const grad = ctx.createRadialGradient(frontHandX, frontHandY, 5, frontHandX, frontHandY, 35);
-      grad.addColorStop(0, 'rgba(52, 152, 219, 0.4)');
-      grad.addColorStop(1, 'rgba(52, 152, 219, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(frontHandX, frontHandY, 35, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-}
-
-// ============ 遊戲邏輯 ============
-let gameActive = false, p1 = null, p2 = null, frameCount = 0;
-const keys = {};
-
-window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if(e.key===' ')e.preventDefault(); });
-window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-
-document.querySelectorAll('.btn').forEach(btn => {
-  const key = btn.dataset.key;
-  const press = e => {
-    e.preventDefault();
-    keys[key] = true;
-    if (gameActive && p1) {
-      if (key === ' ') p1.attack();
-      if (key === 'w') p1.jump();
-      if (key === 's') p1.defend(true);
-    }
-  };
-  const release = e => {
-    e.preventDefault();
-    keys[key] = false;
-    if (gameActive && p1 && key === 's') p1.defend(false);
-  };
-  btn.addEventListener('touchstart', press, { passive: false });
-  btn.addEventListener('touchend', release, { passive: false });
-  btn.addEventListener('mousedown', press);
-  btn.addEventListener('mouseup', release);
-});
-
-document.getElementById('start-btn').addEventListener('click', () => {
-  const pW = document.getElementById('p-weapon').value;
-  const pC = document.getElementById('p-color').value;
-  const pD = document.getElementById('p-double').checked;
-  const cW = document.getElementById('c-weapon').value;
-  const cD = document.getElementById('c-double').checked;
-  document.getElementById('menu').style.display = 'none';
-  startGame(pW, pC, pD, cW, cD);
-});
-
-function startGame(pW, pC, pD, cW, cD) {
-  p1 = new Stickman(200, pC, pW, pD, true);
-  p2 = new Stickman(800, '#e74c3c', cW, cD, false);
-  gameActive = true;
-  frameCount = 0;
-  loop();
-}
-
-function aiUpdate() {
-  if (!p2 || !p1) return;
-  const dist = Math.abs(p1.x - p2.x);
-  const dir = p1.x > p2.x ? 1 : -1;
-  const diff = document.getElementById('difficulty').value;
-  const r = Math.random();
-
-  if (diff === 'Easy') {
-    if (r < 0.05) p2.move(dir);
-    if (dist < p2.weapon.range && r < 0.05) p2.attack();
-  } else if (diff === 'Medium') {
-    if (dist > p2.weapon.range) p2.move(dir);
-    else {
-      if (r < 0.1) p2.attack();
-      if (p1.isAttacking && r < 0.1) p2.defend(true); else p2.defend(false);
-    }
-  } else {
-    if (dist > p2.weapon.range) p2.move(dir);
-    else {
-      if (r < 0.2) p2.attack();
-      if (p1.isAttacking) p2.defend(true); else p2.defend(false);
-    }
-  }
-}
-
-// 純黑背景與地面線
-function drawBackground() {
-  // 背景純色
-  ctx.fillStyle = '#1a1a2e';
-  ctx.fillRect(0, 0, W, H);
-
-  // 地面線
-  ctx.strokeStyle = '#4a4a4a';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, GROUND_Y + 20);
-  ctx.lineTo(W, GROUND_Y + 20);
-  ctx.stroke();
-
-  // UI 血條底版
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(0, 0, W, 60);
-  ctx.fillStyle = 'white'; ctx.font = 'bold 16px Arial';
-  ctx.textAlign = 'left'; ctx.fillText('PLAYER', 20, 30);
-  ctx.textAlign = 'right'; ctx.fillText('CPU', W - 20, 30);
-}
-
-function drawHealthBars() {
-  const p1HP = (p1.health / p1.maxHealth) * 300;
-  ctx.fillStyle = '#333'; ctx.fillRect(20, 40, 300, 15);
-  ctx.fillStyle = '#2ecc71'; ctx.fillRect(20, 40, p1HP, 15);
-  
-  const p2HP = (p2.health / p2.maxHealth) * 300;
-  ctx.fillStyle = '#333'; ctx.fillRect(W - 320, 40, 300, 15);
-  ctx.fillStyle = '#e74c3c'; ctx.fillRect(W - 320, 40, p2HP, 15);
-  
-  ctx.fillStyle = 'white'; ctx.font = '12px Arial';
-  ctx.textAlign = 'left'; ctx.fillText(Math.ceil(p1.health) + '/100', 20, 75);
-  ctx.textAlign = 'right'; ctx.fillText(Math.ceil(p2.health) + '/100', W - 20, 75);
-}
-
-function loop() {
-  if (!gameActive) return;
-  frameCount++;
-
-  if (keys['a']) p1.move(-1);
-  if (keys['d']) p1.move(1);
-  if (keys['w'] && !p1.isJumping) p1.jump();
-  if (keys[' ']) p1.attack();
-  p1.defend(keys['s'] || false);
-
-  p1.update();
-  if (frameCount % 10 === 0) aiUpdate();
-  p2.update();
-
-  if (p1.checkHit(p2)) p2.takeDamage(p1.weapon.dmg, p1.x);
-  if (p2.checkHit(p1)) p1.takeDamage(p2.weapon.dmg, p2.x);
-
-  ctx.clearRect(0, 0, W, H);
-  drawBackground();
-  p1.draw(ctx);
-  p2.draw(ctx);
-  drawHealthBars();
-
-  if (p1.health <= 0 || p2.health <= 0) {
-    gameActive = false;
-    showGameOver(p1.health <= 0 ? 'COMPUTER' : 'PLAYER');
-    return;
-  }
-  requestAnimationFrame(loop);
-}
-
-function showGameOver(winner) {
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-  ctx.fillRect(250, 200, 500, 200);
-  ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 3;
-  ctx.strokeRect(250, 200, 500, 200);
-  
-  ctx.fillStyle = winner === 'PLAYER' ? '#2ecc71' : '#e74c3c';
-  ctx.font = 'bold 42px Arial'; ctx.textAlign = 'center';
-  ctx.fillText(winner + ' WINS!', W / 2, 290);
-  
-  ctx.fillStyle = '#3498db'; ctx.fillRect(W / 2 - 100, 330, 200, 50);
-  ctx.fillStyle = 'white'; ctx.font = 'bold 20px Arial';
-  ctx.fillText('返回菜單 RETURN', W / 2, 362);
-  
-  canvas.addEventListener('click', handleReturnClick, { once: true });
-}
-function handleReturnClick(e) {
-  const r = canvas.getBoundingClientRect(); const s = W / r.width;
-  const mx = (e.clientX - r.left) * s, my = (e.clientY - r.top) * s;
-  if (mx > W/2 - 100 && mx < W/2 + 100 && my > 330 && my < 380) resetToMenu();
-  else canvas.addEventListener('click', handleReturnClick, { once: true });
-}
-function resetToMenu() {
-  document.getElementById('menu').style.display = 'flex';
-  p1 = null; p2 = null; gameActive = false;
-}
-</script>
-</body>
-</html>
+      // 依據武器畫出多邊形
+      if (this.weaponName === 'Sword') {
+        ctx.beginPath(); ctx.rect(-6, -w/2, 12, w); ctx.fill();
+        ctx.beginPath(); ctx.rect(6, -10, 5, 20); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(11, -w/2); ctx.lineTo(L, -w/4); ctx.lineTo(L + 15, 0); ctx.lineTo(L, w/4); ctx.lineTo(11, w/2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (this.weaponName === 'Small Knife') {
+        ctx.beginPath(); ctx.rect(-4, -w/2, 8, w); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(4, -w/2); ctx.lineTo(L, -w/2 - 2); ctx.lineTo(L + 8, 0); ctx.lineTo(L, w/2 + 2); ctx.lineTo(4, w/2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (this.weaponName === 'Huge Knife') {
+        ctx.beginPath(); ctx.rect(-10, -w/2, 20, w); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(10, -w/2); ctx.lineTo(L, -w/2 - 6); ctx.lineTo(L + 20, 0); ctx.lineTo(L, w/2 + 6); ctx.lineTo(10, w/2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if
