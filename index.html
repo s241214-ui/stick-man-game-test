@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Stickman Weapon Master - V13 武器方向與獨立連段</title>
+<title>Stickman Weapon Master - V14 終極動作版</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body {
@@ -139,7 +139,7 @@
 
 <script>
 // ============ 基礎配置 ============
-const W = 1000, H = 600, GROUND_Y = 520, GRAVITY = 2.0;
+const W = 1000, H = 600, GROUND_Y = 520, GRAVITY = 1.5; // 降低重力，讓滯空更久
 
 const WEAPONS = {
   "Sword":      { dmg:10, speed:15, def:0.8, range:90,  heavy:false, len:60, width:4,  color:"#dcdcdc", style:"balanced" },
@@ -164,7 +164,6 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// 插值輔助函式 (Lerp)
 const lerp = (start, end, amt) => (1 - amt) * start + amt * end;
 
 class Stickman {
@@ -185,6 +184,9 @@ class Stickman {
     }
     this.defense = this.weapon.def;
     this.style = this.weapon.style;
+    
+    // 單持重武器時，另一隻手也會握上去 (雙手握持)
+    this.isTwoHanded = !this.isDouble && this.style === 'heavy';
 
     this.facing = isPlayer ? 1 : -1;
     this.vx = 0; this.vy = 0;
@@ -224,38 +226,45 @@ class Stickman {
   jump() {
     if (!this.isJumping && !this.isAttacking) {
       this.isJumping = true;
-      this.vy = -19;
+      this.vy = -24; // 大幅增加跳躍高度
     }
   }
 
   attack() {
     if (this.hitStun > 0) return;
     
-    if (!this.isAttacking || this.progress > 0.6) {
+    // 大幅放寬連段窗口，允許在攻擊後半段甚至剛結束時接招
+    if (!this.isAttacking || this.progress > 0.5) {
       this.isAttacking = true;
       this.progress = 0;
       
-      // 連段計數器
       if (this.comboTimer > 0) {
         this.comboCount = (this.comboCount % 3) + 1;
       } else {
         this.comboCount = 1;
       }
-      this.comboTimer = 40; 
+      this.comboTimer = 80; // 增加連段輸入時間 (約 1.3 秒)
       this.hasHitThisSwing = false;
       this.shakeTimer = 0;
 
-      // [核心] 嚴格為每種武器定義獨立連段
-      if (this.weaponName === "Sword" || this.weaponName === "Small Knife" || this.weaponName === "Huge Knife" || this.weaponName === "Big Sword" || this.weaponName === "Axe") {
-        if (this.comboCount === 1) this.currentAttackType = "DiagonalDown"; // 斜劈
-        else if (this.comboCount === 2) this.currentAttackType = "DiagonalUp"; // 撩擊
-        else this.currentAttackType = "Horizontal"; // 橫掃
+      // 判斷攻擊類型 (包含空中專屬)
+      if (this.isJumping) {
+        this.currentAttackType = "AirAttack";
+      } else if (this.isDouble) {
+        // 雙持連段：第一段左手，第二段右手
+        if (this.comboCount === 1) this.currentAttackType = "DualLeftSwing";
+        else if (this.comboCount === 2) this.currentAttackType = "DualRightSwing";
+        else this.currentAttackType = "DualCross";
       } else if (this.weaponName === "Big Sickle") {
-        if (this.comboCount === 1) this.currentAttackType = "SweepRight"; // 由左至右掃
-        else if (this.comboCount === 2) this.currentAttackType = "VerticalChop"; // 由上至下勾
-        else this.currentAttackType = "Spin"; // 大迴旋
+        if (this.comboCount === 1) this.currentAttackType = "SweepRight";
+        else if (this.comboCount === 2) this.currentAttackType = "VerticalChop";
+        else this.currentAttackType = "Spin";
       } else if (this.weaponName === "Spear") {
-        this.currentAttackType = "Thrust"; // 永遠是刺擊
+        this.currentAttackType = "Thrust";
+      } else {
+        if (this.comboCount === 1) this.currentAttackType = "DiagonalDown";
+        else if (this.comboCount === 2) this.currentAttackType = "DiagonalUp";
+        else this.currentAttackType = "Horizontal";
       }
     }
   }
@@ -279,8 +288,8 @@ class Stickman {
       this.vy += GRAVITY; this.y += this.vy;
     } else { this.y = GROUND_Y; this.vy = 0; this.isJumping = false; }
 
-    if (this.isAttacking && this.progress > 0.3 && this.progress < 0.7) {
-      this.x += 2.5 * this.facing; 
+    if (this.isAttacking && this.progress > 0.2 && this.progress < 0.8) {
+      this.x += 3 * this.facing; // 攻擊時的滑步位移加大
     }
 
     this.x += this.vx;
@@ -302,7 +311,9 @@ class Stickman {
     if (this.shakeTimer > 0) this.shakeTimer--;
 
     if (this.isAttacking) {
-      this.progress += 1 / (this.weapon.heavy ? 25 : 16);
+      // 空中攻擊時間較短，地面攻擊時間較長
+      const duration = this.currentAttackType === "AirAttack" ? 20 : (this.weapon.heavy ? 30 : 18);
+      this.progress += 1 / duration;
       if (this.progress >= 1) {
         this.isAttacking = false;
         this.progress = 0;
@@ -311,7 +322,7 @@ class Stickman {
   }
 
   checkHit(target) {
-    if (!this.isAttacking || this.progress < 0.4 || this.progress > 0.7 || this.hasHitThisSwing) return false;
+    if (!this.isAttacking || this.progress < 0.3 || this.progress > 0.8 || this.hasHitThisSwing) return false;
     const dist = Math.abs(this.x - target.x);
     if (dist < this.weapon.range + 25) {
       if ((target.x > this.x && this.facing === 1) || (target.x < this.x && this.facing === -1)) {
@@ -341,6 +352,7 @@ class Stickman {
     if (this.isDefending) crouch += 8;
     pelvisY += crouch;
 
+    // [屈腰] 大幅度的軀幹扭轉
     let torsoAngle = 0;
     if (this.style === 'heavy') torsoAngle = 0.15 * f;
     if (this.isDefending) torsoAngle = -0.3 * f;
@@ -351,26 +363,37 @@ class Stickman {
       const recoverT = Math.min(Math.max((this.progress - 0.7) / 0.3, 0), 1);
       
       let targetAngle = 0;
+      // 加大動作幅度
       if (this.currentAttackType === "DiagonalDown") {
-        if (this.progress < 0.3) targetAngle = lerp(0, -0.3, windupT);
-        else if (this.progress < 0.7) targetAngle = lerp(-0.3, 0.6, strikeT);
-        else targetAngle = lerp(0.6, 0, recoverT);
+        if (this.progress < 0.3) targetAngle = lerp(0, -0.6, windupT); // 屈腰向後
+        else if (this.progress < 0.7) targetAngle = lerp(-0.6, 0.8, strikeT); // 屈腰向前
+        else targetAngle = lerp(0.8, 0, recoverT);
       } else if (this.currentAttackType === "DiagonalUp") {
-        if (this.progress < 0.3) targetAngle = lerp(0, 0.4, windupT);
-        else if (this.progress < 0.7) targetAngle = lerp(0.4, -0.3, strikeT);
-        else targetAngle = lerp(-0.3, 0, recoverT);
-      } else if (this.currentAttackType === "SweepRight") {
-        if (this.progress < 0.3) targetAngle = lerp(0, 0.3, windupT);
-        else if (this.progress < 0.7) targetAngle = lerp(0.3, -0.5, strikeT);
+        if (this.progress < 0.3) targetAngle = lerp(0, 0.6, windupT); 
+        else if (this.progress < 0.7) targetAngle = lerp(0.6, -0.5, strikeT);
         else targetAngle = lerp(-0.5, 0, recoverT);
+      } else if (this.currentAttackType === "SweepRight" || this.currentAttackType === "Horizontal" || this.currentAttackType === "DualCross") {
+        if (this.progress < 0.3) targetAngle = lerp(0, -0.5, windupT);
+        else if (this.progress < 0.7) targetAngle = lerp(-0.5, 0.7, strikeT);
+        else targetAngle = lerp(0.7, 0, recoverT);
       } else if (this.currentAttackType === "VerticalChop") {
-        if (this.progress < 0.3) targetAngle = lerp(0, -0.4, windupT);
-        else if (this.progress < 0.7) targetAngle = lerp(-0.4, 0.6, strikeT);
-        else targetAngle = lerp(0.6, 0, recoverT);
-      } else {
+        if (this.progress < 0.3) targetAngle = lerp(0, -0.7, windupT);
+        else if (this.progress < 0.7) targetAngle = lerp(-0.7, 0.9, strikeT);
+        else targetAngle = lerp(0.9, 0, recoverT);
+      } else if (this.currentAttackType === "Thrust") {
         if (this.progress < 0.3) targetAngle = lerp(0, -0.2, windupT);
         else if (this.progress < 0.7) targetAngle = lerp(-0.2, 0.5, strikeT);
         else targetAngle = lerp(0.5, 0, recoverT);
+      } else if (this.currentAttackType === "AirAttack") {
+        targetAngle = 0.6 * f; // 空中攻擊保持前傾
+      } else if (this.currentAttackType === "DualLeftSwing") {
+        if (this.progress < 0.3) targetAngle = lerp(0, 0.5, windupT);
+        else if (this.progress < 0.7) targetAngle = lerp(0.5, -0.6, strikeT);
+        else targetAngle = lerp(-0.6, 0, recoverT);
+      } else if (this.currentAttackType === "DualRightSwing") {
+        if (this.progress < 0.3) targetAngle = lerp(0, -0.5, windupT);
+        else if (this.progress < 0.7) targetAngle = lerp(-0.5, 0.6, strikeT);
+        else targetAngle = lerp(0.6, 0, recoverT);
       }
       torsoAngle = targetAngle * f;
     }
@@ -380,16 +403,24 @@ class Stickman {
     const headX = neckX + Math.sin(torsoAngle * 0.5) * this.neckLen;
     const headY = neckY - Math.cos(torsoAngle * 0.5) * this.neckLen;
 
+    // [屈膝] 腿部大幅彎曲
     const legSwing = (Math.abs(this.vx) > 0.5 && !this.isJumping) ? Math.sin(this.walkCycle) * 0.6 : 0;
     let lThighAngle = 0, lShinAngle = 0;
     let rThighAngle = 0, rShinAngle = 0;
 
     if (this.isJumping) {
-      lThighAngle = 0.6; lShinAngle = 1.2;
-      rThighAngle = -0.3; rShinAngle = 0.2;
-    } else if (this.isAttacking && this.progress > 0.3 && this.progress < 0.7) {
-      lThighAngle = 0.4; lShinAngle = 0.2;
-      rThighAngle = -0.3; rShinAngle = 0.4;
+      // 空中收腿
+      lThighAngle = 0.8; lShinAngle = 1.5;
+      rThighAngle = -0.5; rShinAngle = 0.5;
+    } else if (this.isAttacking && this.progress > 0.2 && this.progress < 0.8) {
+      // 攻擊時深蹲弓箭步 (屈膝)
+      if (this.currentAttackType === "VerticalChop" || this.currentAttackType === "DiagonalDown") {
+        lThighAngle = 0.6; lShinAngle = 0.8; // 前腳深蹲
+        rThighAngle = -0.4; rShinAngle = 0.6; // 後腳蹬直
+      } else {
+        lThighAngle = 0.4; lShinAngle = 0.4;
+        rThighAngle = -0.4; rShinAngle = 0.6;
+      }
     } else if (Math.abs(this.vx) > 0.5) {
       lThighAngle = legSwing;
       lShinAngle = Math.max(0, -legSwing) * 1.5; 
@@ -401,8 +432,8 @@ class Stickman {
     }
 
     let lStep = 0, rStep = 0;
-    if (this.isAttacking && this.progress > 0.3 && this.progress < 0.7) {
-      lStep = 18 * f; rStep = -12 * f;
+    if (this.isAttacking && this.progress > 0.2 && this.progress < 0.8) {
+      lStep = 22 * f; rStep = -15 * f; // 步伐加大
     }
 
     const lHipX = pelvisX; const lHipY = pelvisY + 2;
@@ -418,7 +449,7 @@ class Stickman {
     const rAnkleY = rKneeY + Math.cos(rThighAngle - rShinAngle) * this.shin;
 
     // =========================================================
-    // 平滑手臂與武器角度插值 (獨立動作區塊)
+    // [屈手] 手臂與武器動作
     // =========================================================
     let frontArmAngle = 0, backArmAngle = 0.5, elbowBend = 0.4;
     let weaponAngleOffset = 0; 
@@ -428,88 +459,65 @@ class Stickman {
     const recoverT = Math.min(Math.max((this.progress - 0.7) / 0.3, 0), 1);
 
     if (this.isAttacking) {
-      // [劍/刀] 斜劈
       if (this.currentAttackType === "DiagonalDown") {
-        if (this.progress < 0.3) {
-          frontArmAngle = lerp(0.2, -2.2, windupT); elbowBend = lerp(0.4, 1.2, windupT);
-        } else if (this.progress < 0.7) {
-          frontArmAngle = lerp(-2.2, 1.2, strikeT); elbowBend = lerp(1.2, 0.0, strikeT);
-        } else {
-          frontArmAngle = lerp(1.2, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT);
-        }
+        if (this.progress < 0.3) { frontArmAngle = lerp(0.2, -2.5, windupT); elbowBend = lerp(0.4, 1.8, windupT); } // 大幅度舉高
+        else if (this.progress < 0.7) { frontArmAngle = lerp(-2.5, 1.5, strikeT); elbowBend = lerp(1.8, 0.0, strikeT); } // 猛烈劈下
+        else { frontArmAngle = lerp(1.5, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT); }
+      } else if (this.currentAttackType === "DiagonalUp") {
+        if (this.progress < 0.3) { frontArmAngle = lerp(0.2, 1.8, windupT); elbowBend = lerp(0.4, 1.5, windupT); } 
+        else if (this.progress < 0.7) { frontArmAngle = lerp(1.8, -2.2, strikeT); elbowBend = lerp(1.5, 0.1, strikeT); } 
+        else { frontArmAngle = lerp(-2.2, 0.2, recoverT); elbowBend = lerp(0.1, 0.4, recoverT); }
+      } else if (this.currentAttackType === "Horizontal" || this.currentAttackType === "SweepRight") {
+        if (this.progress < 0.3) { frontArmAngle = lerp(0.2, -2.2, windupT); elbowBend = lerp(0.4, 1.5, windupT); } 
+        else if (this.progress < 0.7) { frontArmAngle = lerp(-2.2, 2.2, strikeT); elbowBend = lerp(1.5, 0.0, strikeT); } 
+        else { frontArmAngle = lerp(2.2, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT); }
+        weaponAngleOffset = Math.PI / 2 * f; 
+      } else if (this.currentAttackType === "VerticalChop" || this.currentAttackType === "Spin") {
+        if (this.progress < 0.3) { frontArmAngle = lerp(0.2, -2.8, windupT); elbowBend = lerp(0.4, 1.8, windupT); } 
+        else if (this.progress < 0.7) { frontArmAngle = lerp(-2.8, 1.8, strikeT); elbowBend = lerp(1.8, 0.0, strikeT); } 
+        else { frontArmAngle = lerp(1.8, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT); }
         weaponAngleOffset = 0;
-      } 
-      // [劍/刀] 撩擊
-      else if (this.currentAttackType === "DiagonalUp") {
-        if (this.progress < 0.3) {
-          frontArmAngle = lerp(0.2, 1.5, windupT); elbowBend = lerp(0.4, 1.0, windupT);
-        } else if (this.progress < 0.7) {
-          frontArmAngle = lerp(1.5, -1.8, strikeT); elbowBend = lerp(1.0, 0.1, strikeT);
-        } else {
-          frontArmAngle = lerp(-1.8, 0.2, recoverT); elbowBend = lerp(0.1, 0.4, recoverT);
-        }
+      } else if (this.currentAttackType === "Thrust") {
+        if (this.progress < 0.3) { frontArmAngle = lerp(0.2, -1.2, windupT); elbowBend = lerp(0.4, 2.2, windupT); } 
+        else if (this.progress < 0.7) { frontArmAngle = lerp(-1.2, 2.2, strikeT); elbowBend = lerp(2.2, 0.0, strikeT); } 
+        else { frontArmAngle = lerp(2.2, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT); }
         weaponAngleOffset = 0;
-      }
-      // [劍/刀] 橫掃
-      else if (this.currentAttackType === "Horizontal") {
-        if (this.progress < 0.3) {
-          frontArmAngle = lerp(0.2, -1.8, windupT); elbowBend = lerp(0.4, 1.0, windupT);
-        } else if (this.progress < 0.7) {
-          frontArmAngle = lerp(-1.8, 1.8, strikeT); elbowBend = lerp(1.0, 0.0, strikeT);
-        } else {
-          frontArmAngle = lerp(1.8, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT);
-        }
-        weaponAngleOffset = Math.PI / 2 * f;
-      }
-      // [巨鐮] 由左至右掃
-      else if (this.currentAttackType === "SweepRight") {
-        if (this.progress < 0.3) {
-          frontArmAngle = lerp(0.2, 1.8, windupT); elbowBend = lerp(0.4, 1.0, windupT);
-        } else if (this.progress < 0.7) {
-          frontArmAngle = lerp(1.8, -1.8, strikeT); elbowBend = lerp(1.0, 0.0, strikeT);
-        } else {
-          frontArmAngle = lerp(-1.8, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT);
-        }
-        weaponAngleOffset = Math.PI / 4 * f;
-      }
-      // [巨鐮] 由上至下勾
-      else if (this.currentAttackType === "VerticalChop") {
-        if (this.progress < 0.3) {
-          frontArmAngle = lerp(0.2, -2.2, windupT); elbowBend = lerp(0.4, 1.5, windupT);
-        } else if (this.progress < 0.7) {
-          frontArmAngle = lerp(-2.2, 1.5, strikeT); elbowBend = lerp(1.5, 0.0, strikeT);
-        } else {
-          frontArmAngle = lerp(1.5, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT);
-        }
-        weaponAngleOffset = Math.PI / 4 * f;
-      }
-      // [長矛] 突刺
-      else if (this.currentAttackType === "Thrust") {
-        if (this.progress < 0.3) {
-          frontArmAngle = lerp(0.2, -0.8, windupT); elbowBend = lerp(0.4, 1.8, windupT);
-        } else if (this.progress < 0.7) {
-          frontArmAngle = lerp(-0.8, 1.8, strikeT); elbowBend = lerp(1.8, 0.0, strikeT);
-        } else {
-          frontArmAngle = lerp(1.8, 0.2, recoverT); elbowBend = lerp(0.0, 0.4, recoverT);
-        }
-        weaponAngleOffset = 0;
+      } else if (this.currentAttackType === "AirAttack") {
+        // 空中專屬：在空中翻滾劈砍
+        if (this.progress < 0.5) { frontArmAngle = lerp(0.2, -2.5, this.progress * 2); elbowBend = 1.0; }
+        else { frontArmAngle = lerp(-2.5, 1.5, (this.progress - 0.5) * 2); elbowBend = 0.0; }
+      } else if (this.currentAttackType === "DualLeftSwing") {
+        // 雙持：先左手
+        if (this.progress < 0.3) backArmAngle = lerp(0.5, -2.5, windupT); 
+        else if (this.progress < 0.7) backArmAngle = lerp(-2.5, 1.5, strikeT); 
+        else backArmAngle = lerp(1.5, 0.5, recoverT);
+        frontArmAngle = 0.5; // 右手保持防禦
+      } else if (this.currentAttackType === "DualRightSwing") {
+        // 雙持：再右手
+        if (this.progress < 0.3) frontArmAngle = lerp(0.2, -2.5, windupT); 
+        else if (this.progress < 0.7) frontArmAngle = lerp(-2.5, 1.5, strikeT); 
+        else frontArmAngle = lerp(1.5, 0.2, recoverT);
+        backArmAngle = 0.5; // 左手保持防禦
+      } else if (this.currentAttackType === "DualCross") {
+        // 雙持：大十字斬
+        if (this.progress < 0.3) { frontArmAngle = lerp(0.2, -2.5, windupT); backArmAngle = lerp(0.5, 2.5, windupT); }
+        else if (this.progress < 0.7) { frontArmAngle = lerp(-2.5, 2.0, strikeT); backArmAngle = lerp(2.5, -2.0, strikeT); }
+        else { frontArmAngle = lerp(2.0, 0.2, recoverT); backArmAngle = lerp(-2.0, 0.5, recoverT); }
       }
 
-      // 雙持後手動作
-      if (this.isDouble) {
-        if (this.comboCount === 1) backArmAngle = lerp(0.5, -1.5, strikeT); 
-        else if (this.comboCount === 2) backArmAngle = lerp(-0.5, 1.5, strikeT); 
-        else backArmAngle = lerp(0.5, 2.0, strikeT); 
-      } else { backArmAngle = -0.5; }
+      // 單持重武器雙手握持邏輯 (前手主導，後手輔助)
+      if (this.isTwoHanded) {
+        backArmAngle = frontArmAngle * 0.8; 
+        elbowBend = frontArmAngle * 0.2;
+      } else if (!this.isDouble) { 
+        backArmAngle = -0.5; 
+      }
 
-    } 
-    else if (this.isDefending) { 
+    } else if (this.isDefending) { 
       frontArmAngle = -0.8; elbowBend = 1.8; backArmAngle = 0.8; 
-    } 
-    else if (Math.abs(this.vx) > 0.5) { 
+    } else if (Math.abs(this.vx) > 0.5) { 
       frontArmAngle = Math.sin(this.walkCycle) * 0.5; elbowBend = 0.5; backArmAngle = -Math.sin(this.walkCycle) * 0.5; 
-    } 
-    else {
+    } else {
       if (this.style === 'balanced') { frontArmAngle = 0.2; backArmAngle = -0.2; }
       if (this.style === 'heavy') { frontArmAngle = 0.4; backArmAngle = -0.3; }
       if (this.style === 'spear') { frontArmAngle = -0.2; backArmAngle = 0.2; }
@@ -565,19 +573,18 @@ class Stickman {
       ctx.translate(hx, hy);
       ctx.rotate(wAngle);
       
-      // [核心] 方向修正：不是翻轉座標系，而是根據身體方向改變武器繪製的方向
       const dir = f; 
       
       const L = this.weapon.len;
       const w = this.weapon.width;
 
-      // 殘影特效
+      // 殘影特效 (加大軌跡範圍)
       if (this.isAttacking && this.progress > 0.3 && this.progress < 0.7 && !isBackHand) {
-        ctx.fillStyle = `rgba(255, 255, 255, 0.25)`;
+        ctx.fillStyle = `rgba(255, 255, 255, 0.3)`;
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        const trailStart = this.currentAttackType === "Horizontal" || this.currentAttackType === "SweepRight" ? -1.5 : -0.5;
-        const trailEnd = this.currentAttackType === "Horizontal" || this.currentAttackType === "SweepRight" ? 1.5 : 0.5;
+        const trailStart = this.currentAttackType.includes("Horizontal") || this.currentAttackType.includes("Sweep") || this.currentAttackType.includes("DualCross") ? -2.0 : -0.8;
+        const trailEnd = this.currentAttackType.includes("Horizontal") || this.currentAttackType.includes("Sweep") || this.currentAttackType.includes("DualCross") ? 2.0 : 0.8;
         ctx.arc(0, 0, L, trailStart, trailEnd);
         ctx.fill();
       }
@@ -585,45 +592,17 @@ class Stickman {
       ctx.fillStyle = this.weapon.color;
       ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
 
-      // === 武器實體繪製 (加入 dir 變數) ===
       if (this.weaponName === 'Sword') {
-        // 劍柄
         ctx.beginPath(); ctx.rect(-6 * dir, -w/2, 12 * dir, w); ctx.fill();
-        // 護手
         ctx.beginPath(); ctx.rect(6 * dir, -12, 6 * dir, 24); ctx.fill();
-        // 劍刃
-        ctx.beginPath(); 
-        ctx.moveTo(12 * dir, -w/2); 
-        ctx.lineTo(L * dir, -w/4); 
-        ctx.lineTo(L * dir + 15 * dir, 0); 
-        ctx.lineTo(L * dir, w/4); 
-        ctx.lineTo(12 * dir, w/2); 
-        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(12 * dir, -w/2); ctx.lineTo(L * dir, -w/4); ctx.lineTo(L * dir + 15 * dir, 0); ctx.lineTo(L * dir, w/4); ctx.lineTo(12 * dir, w/2); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (this.weaponName === 'Axe') {
-        // 斧柄
         ctx.beginPath(); ctx.rect(-8 * dir, -w/4, L * dir, w/2); ctx.fillStyle = "#2b1d14"; ctx.fill(); ctx.stroke();
-        // 固定件
         ctx.beginPath(); ctx.rect((L - 25) * dir, -w/2, 15 * dir, w); ctx.fillStyle = "#444"; ctx.fill(); ctx.stroke();
-        // 斧刃 (半月形)
-        ctx.beginPath(); 
-        ctx.moveTo((L - 10) * dir, -w/2); 
-        ctx.quadraticCurveTo((L + 35) * dir, -w*1.5, (L + 25) * dir, -w*2); 
-        ctx.quadraticCurveTo((L + 50) * dir, 0, (L + 25) * dir, w*2); 
-        ctx.quadraticCurveTo((L + 35) * dir, w*1.5, (L - 10) * dir, w/2); 
-        ctx.closePath(); ctx.fillStyle = "#222"; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo((L - 10) * dir, -w/2); ctx.quadraticCurveTo((L + 35) * dir, -w*1.5, (L + 25) * dir, -w*2); ctx.quadraticCurveTo((L + 50) * dir, 0, (L + 25) * dir, w*2); ctx.quadraticCurveTo((L + 35) * dir, w*1.5, (L - 10) * dir, w/2); ctx.closePath(); ctx.fillStyle = "#222"; ctx.fill(); ctx.stroke();
       } else if (this.weaponName === 'Big Sickle') {
-        // 鐮刀柄 (波浪形)
-        ctx.beginPath(); 
-        ctx.moveTo(-10 * dir, -w/2); 
-        ctx.quadraticCurveTo((L*0.3) * dir, -w*1.5, (L*0.6) * dir, 0); 
-        ctx.quadraticCurveTo((L*0.8) * dir, w*1.5, L * dir, 0); 
-        ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = w; ctx.stroke();
-        // 鐮刀刃
-        ctx.beginPath(); 
-        ctx.moveTo(L * dir, 0); 
-        ctx.quadraticCurveTo((L + 40) * dir, -20, (L + 60) * dir, -60); 
-        ctx.quadraticCurveTo((L + 40) * dir, -10, (L - 10) * dir, 10); 
-        ctx.closePath(); ctx.fillStyle = "#8B0000"; ctx.fill(); ctx.strokeStyle = "#400"; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-10 * dir, -w/2); ctx.quadraticCurveTo((L*0.3) * dir, -w*1.5, (L*0.6) * dir, 0); ctx.quadraticCurveTo((L*0.8) * dir, w*1.5, L * dir, 0); ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = w; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(L * dir, 0); ctx.quadraticCurveTo((L + 40) * dir, -20, (L + 60) * dir, -60); ctx.quadraticCurveTo((L + 40) * dir, -10, (L - 10) * dir, 10); ctx.closePath(); ctx.fillStyle = "#8B0000"; ctx.fill(); ctx.strokeStyle = "#400"; ctx.stroke();
       } else if (this.weaponName === 'Spear') {
         ctx.beginPath(); ctx.rect(-10 * dir, -w/2, L * dir, w); ctx.fill();
         ctx.beginPath(); ctx.moveTo(L * dir, -8); ctx.lineTo(L * dir + 20 * dir, 0); ctx.lineTo(L * dir, 8); ctx.closePath(); ctx.fillStyle = '#dcdcdc'; ctx.fill(); ctx.stroke();
@@ -641,8 +620,34 @@ class Stickman {
       ctx.restore();
     };
 
-    if (this.isDouble) drawWeapon(backHandX, backHandY, backArmAngle, true);
+    if (this.isDouble) {
+        drawWeapon(backHandX, backHandY, backArmAngle, true);
+    }
     drawWeapon(frontHandX, frontHandY, frontArmAngle, false);
+
+    // 如果是雙手握持重武器，在靠近前手的位置再畫一次武器把手，產生雙手握持的視覺
+    if (this.isTwoHanded && !this.isDouble) {
+        ctx.save();
+        ctx.translate(backHandX, backHandY);
+        ctx.rotate(frontArmAngle + weaponAngleOffset); // 角度與前手一致
+        
+        const dir = f; 
+        const w = this.weapon.width;
+        ctx.fillStyle = this.weapon.color;
+        ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+
+        // 只畫握把部分
+        if (this.weaponName === 'Axe') {
+            ctx.beginPath(); ctx.rect(-8 * dir, -w/4, 20 * dir, w/2); ctx.fillStyle = "#2b1d14"; ctx.fill(); ctx.stroke();
+        } else if (this.weaponName === 'Big Sickle') {
+             ctx.beginPath(); ctx.moveTo(-10 * dir, -w/2); ctx.quadraticCurveTo(10 * dir, -w, 20 * dir, 0); ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = w; ctx.stroke();
+        } else if (this.weaponName === 'Big Sword') {
+            ctx.beginPath(); ctx.rect(-8 * dir, -w/2, 16 * dir, w); ctx.fill();
+        } else if (this.weaponName === 'Huge Knife') {
+            ctx.beginPath(); ctx.rect(-10 * dir, -w/2, 20 * dir, w); ctx.fill();
+        }
+        ctx.restore();
+    }
 
     if (this.isDefending) {
       const grad = ctx.createRadialGradient(frontHandX, frontHandY, 5, frontHandX, frontHandY, 50);
