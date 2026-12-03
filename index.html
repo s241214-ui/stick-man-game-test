@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>火柴人武器大師 - 專屬連段版 (完整)</title>
+<title>火柴人武器大師 - 完美方向與雙持版</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body {
@@ -124,7 +124,6 @@
 </div>
 
 <script>
-// ============ 基礎配置 ============
 const W = 1000, H = 600, GROUND_Y = 520, GRAVITY = 1.8;
 
 const WEAPONS = {
@@ -284,11 +283,13 @@ class Stickman {
     return false;
   }
 
+  // ============ 繪製 (結合正負號與精確定位) ============
   draw(ctx) {
-    const f = this.facing;
+    const f = this.facing; // 1 為右，-1 為左
     const hitFlash = this.hitStun > 0 && Math.floor(this.hitStun / 3) % 2 === 0;
     const bodyColor = hitFlash ? '#ff3333' : this.color;
 
+    // 1. 基礎位置
     let pelvisY = this.y - this.upperLeg - this.lowerLeg;
     let pelvisX = this.x;
     let crouch = 0;
@@ -296,6 +297,7 @@ class Stickman {
     if (this.isDefending) crouch += 8;
     pelvisY += crouch;
 
+    // 軀幹角度 (使用 * f 確保前傾永遠是面向敵人的方向)
     let torsoAngle = 0;
     if (this.style === 'heavy') torsoAngle = 0.15 * f;
     if (this.isDefending) torsoAngle = -0.25 * f;
@@ -314,6 +316,7 @@ class Stickman {
     const headX = neckX + Math.sin(torsoAngle * 0.5) * this.neckLen;
     const headY = neckY - Math.cos(torsoAngle * 0.5) * this.neckLen;
 
+    // 2. 腿部關節 (膝蓋永遠向著角色的前方彎曲)
     const legSwing = (Math.abs(this.vx) > 0.5 && !this.isJumping) ? Math.sin(this.walkCycle) * 0.6 : 0;
     let lKneeAngle = 0, rKneeAngle = 0;
     if (this.isJumping) { lKneeAngle = 0.8; rKneeAngle = -0.4; }
@@ -325,18 +328,21 @@ class Stickman {
       lStep = 15 * f; rStep = -10 * f;
     }
 
+    // 左腿 (前腿)
     const lHipX = pelvisX - 6 * f; const lHipY = pelvisY + 2;
-    const lKneeX = lHipX + Math.sin(legSwing + lKneeAngle) * this.upperLeg;
+    const lKneeX = lHipX + Math.sin(legSwing + lKneeAngle) * this.upperLeg * f;
     const lKneeY = lHipY + Math.cos(legSwing + lKneeAngle) * this.upperLeg;
-    const lAnkleX = lKneeX + Math.sin(legSwing - lKneeAngle) * this.lowerLeg + lStep;
+    const lAnkleX = lKneeX + Math.sin(legSwing - lKneeAngle) * this.lowerLeg * f + lStep;
     const lAnkleY = lKneeY + Math.cos(legSwing - lKneeAngle) * this.lowerLeg;
     
+    // 右腿 (後腿)
     const rHipX = pelvisX + 6 * f; const rHipY = pelvisY + 2;
-    const rKneeX = rHipX + Math.sin(-legSwing + rKneeAngle) * this.upperLeg;
+    const rKneeX = rHipX + Math.sin(-legSwing + rKneeAngle) * this.upperLeg * f;
     const rKneeY = rHipY + Math.cos(-legSwing + rKneeAngle) * this.upperLeg;
-    const rAnkleX = rKneeX + Math.sin(-legSwing - rKneeAngle) * this.lowerLeg + rStep;
+    const rAnkleX = rKneeX + Math.sin(-legSwing - rKneeAngle) * this.lowerLeg * f + rStep;
     const rAnkleY = rKneeY + Math.cos(-legSwing - rKneeAngle) * this.lowerLeg;
 
+    // 3. 手臂與武器角度計算
     let frontArmAngle = 0, backArmAngle = 0.5, elbowBend = 0.4;
     const c1 = this.attackPhase === 1, c2 = this.attackPhase === 2;
     const style = this.comboStyle, combo = this.comboCount;
@@ -374,26 +380,34 @@ class Stickman {
         else backArmAngle = c1 ? -0.8 : (c2 ? -1.2 : -0.2);
       } else { backArmAngle = -0.5; }
     } 
-    else if (this.isDefending) { frontArmAngle = -0.6 * f; elbowBend = 1.8; backArmAngle = 0.6 * f; } 
+    else if (this.isDefending) { frontArmAngle = -0.6; elbowBend = 1.8; backArmAngle = 0.6; } 
     else if (Math.abs(this.vx) > 0.5) { frontArmAngle = Math.sin(this.walkCycle) * 0.5; elbowBend = 0.5; backArmAngle = -Math.sin(this.walkCycle) * 0.5; } 
     else {
-      if (this.style === 'balanced') { frontArmAngle = 0.2 * f; backArmAngle = -0.2 * f; }
-      if (this.style === 'heavy') { frontArmAngle = 0.4 * f; backArmAngle = -0.3 * f; }
-      if (this.style === 'spear') { frontArmAngle = -0.2 * f; backArmAngle = 0.2 * f; }
-      if (this.style === 'reaper') { frontArmAngle = -0.3 * f; backArmAngle = 0.3 * f; }
-      if (this.style === 'knife') { frontArmAngle = 0.1 * f; backArmAngle = -0.1 * f; }
+      if (this.style === 'balanced') { frontArmAngle = 0.2; backArmAngle = -0.2; }
+      if (this.style === 'heavy') { frontArmAngle = 0.4; backArmAngle = -0.3; }
+      if (this.style === 'spear') { frontArmAngle = -0.2; backArmAngle = 0.2; }
+      if (this.style === 'reaper') { frontArmAngle = -0.3; backArmAngle = 0.3; }
+      if (this.style === 'knife') { frontArmAngle = 0.1; backArmAngle = -0.1; }
     }
+
+    // 套用面向方向 (f)
+    frontArmAngle *= f;
+    backArmAngle *= f;
+    elbowBend *= f; // 手肘彎曲方向也要翻轉
 
     const shoulderX = neckX + Math.sin(torsoAngle) * 6;
     const shoulderY = neckY + Math.cos(torsoAngle) * 6;
+    
     const frontElbowX = shoulderX + Math.sin(frontArmAngle) * this.upperArm;
     const frontElbowY = shoulderY + Math.cos(frontArmAngle) * this.upperArm;
-    const frontHandX = frontElbowX + Math.sin(frontArmAngle + elbowBend * f) * this.lowerArm;
-    const frontHandY = frontElbowY + Math.cos(frontArmAngle + elbowBend * f) * this.lowerArm;
+    const frontHandX = frontElbowX + Math.sin(frontArmAngle + elbowBend) * this.lowerArm;
+    const frontHandY = frontElbowY + Math.cos(frontArmAngle + elbowBend) * this.lowerArm;
+    
+    // 後手：位置在肩膀後方，但永遠不會穿模到背後
     const backElbowX = shoulderX - Math.sin(backArmAngle) * this.upperArm * 0.8;
     const backElbowY = shoulderY + Math.cos(backArmAngle) * this.upperArm * 0.8;
-    const backHandX = backElbowX + Math.sin(backArmAngle + 0.5 * f) * this.lowerArm;
-    const backHandY = backElbowY + Math.cos(backArmAngle + 0.5 * f) * this.lowerArm;
+    const backHandX = backElbowX - Math.sin(backArmAngle + 0.5) * this.lowerArm;
+    const backHandY = backElbowY + Math.cos(backArmAngle + 0.5) * this.lowerArm;
 
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = bodyColor;
@@ -401,7 +415,7 @@ class Stickman {
     // 後腿
     ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(rHipX, rHipY); ctx.lineTo(rKneeX, rKneeY); ctx.lineTo(rAnkleX, rAnkleY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(rAnkleX, rAnkleY); ctx.lineTo(rAnkleX + 12 * f, rAnkleY); ctx.stroke();
-    // 後臂
+    // 後臂 (永遠畫在軀幹後面)
     ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(backElbowX, backElbowY); ctx.lineTo(backHandX, backHandY); ctx.stroke();
     // 軀幹
     ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(pelvisX, pelvisY); ctx.lineTo(neckX, neckY); ctx.stroke();
@@ -411,11 +425,11 @@ class Stickman {
     // 頭部
     ctx.beginPath(); ctx.arc(headX, headY, this.headR, 0, Math.PI * 2); ctx.fillStyle = bodyColor; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(headX + 5 * f, headY - 3, 3, 0, Math.PI * 2); ctx.fill();
-    // 前臂
+    // 前臂 (永遠畫在軀幹前面)
     ctx.strokeStyle = bodyColor; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(frontElbowX, frontElbowY); ctx.lineTo(frontHandX, frontHandY); ctx.stroke();
 
     // ================= 武器繪製 =================
-    const drawWeapon = (hx, hy, armAngle) => {
+    const drawWeapon = (hx, hy, armAngle, isBack) => {
       let wAngle = armAngle;
       if (this.isAttacking) {
         if (this.comboCount === 1) wAngle = (this.attackPhase === 1 ? -0.8 : 1.6) * f;
@@ -427,9 +441,16 @@ class Stickman {
       ctx.translate(hx, hy);
       ctx.rotate(wAngle);
       
-      const L = this.weapon.len, w = this.weapon.width;
+      const dir = f; 
+      const L = this.weapon.len;
+      const w = this.weapon.width;
+      
       ctx.fillStyle = this.weapon.color;
       ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+
+      // 如果面向左，我們必須將武器水平翻轉繪製，確保刀尖朝左
+      // 這裡使用一個小技巧：如果 f == -1，我們用 scale(-1, 1) 畫武器
+      if (dir === -1) ctx.scale(-1, 1);
 
       if (this.weaponName === 'Sword') {
         ctx.beginPath(); ctx.rect(-6, -w/2, 12, w); ctx.fill();
@@ -458,9 +479,15 @@ class Stickman {
       ctx.restore();
     };
 
-    drawWeapon(frontHandX, frontHandY, frontArmAngle);
-    if (this.isDouble) drawWeapon(backHandX, backHandY, backArmAngle);
+    // 雙持的後手武器先畫 (這樣才不會擋住前手)
+    if (this.isDouble) {
+      drawWeapon(backHandX, backHandY, backArmAngle, true);
+    }
 
+    // 畫前手武器
+    drawWeapon(frontHandX, frontHandY, frontArmAngle, false);
+
+    // 防禦光盾特效
     if (this.isDefending) {
       const grad = ctx.createRadialGradient(frontHandX, frontHandY, 5, frontHandX, frontHandY, 40);
       grad.addColorStop(0, 'rgba(52, 152, 219, 0.5)');
@@ -502,18 +529,14 @@ document.querySelectorAll('.btn').forEach(btn => {
   btn.addEventListener('mouseup', release);
 });
 
-// === 修復開始按鈕 ===
 document.getElementById('start-btn').addEventListener('click', () => {
   const pW = document.getElementById('p-weapon').value;
   const pC = document.getElementById('p-color').value;
   const pD = document.getElementById('p-double').checked;
   const cW = document.getElementById('c-weapon').value;
   const cD = document.getElementById('c-double').checked;
-  
-  // 隱藏選單
   document.getElementById('menu').style.display = 'none';
   
-  // 啟動遊戲
   p1 = new Stickman(200, pC, pW, pD, true);
   p2 = new Stickman(800, '#e74c3c', cW, cD, false);
   gameActive = true;
