@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Stickman Weapon Master - V17 精準判定與雙手握持版</title>
+<title>Stickman Weapon Master - V20 嚴格動作與雙手握持版</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body {
@@ -184,7 +184,7 @@ class Stickman {
     }
     this.defense = this.weapon.def;
     
-    // 雙手握持判定：只要是單持重武器或長矛，就強制雙手
+    // 雙手握持判定
     this.isTwoHanded = !this.isDouble && (this.weapon.heavy || this.weaponName === "Spear");
 
     this.facing = isPlayer ? 1 : -1;
@@ -206,6 +206,11 @@ class Stickman {
     this.knockbackTimer = 0; 
     
     this.currentAttackType = "DiagonalDown"; 
+
+    // 手臂角度與武器偏移限制
+    this.frontArmAngle = 0;
+    this.backArmAngle = 0.5;
+    this.weaponAngleOffset = 0;
 
     this.neckLen = 15;
     this.torsoLen = 50;
@@ -252,23 +257,24 @@ class Stickman {
       this.hasHitThisSwing = false;
       this.shakeTimer = 0;
 
-      // 決定攻擊模式
+      // 嚴格區分武器的攻擊模式
       if (this.isJumping) {
         this.currentAttackType = "AirAttack";
       } else if (this.isDouble) {
+        // 雙持模式
         if (this.comboCount === 1) this.currentAttackType = "DualLeftSwing";
         else if (this.comboCount === 2) this.currentAttackType = "DualRightSwing";
         else this.currentAttackType = "DualCross";
       } else if (this.weaponName === "Spear") {
-        this.currentAttackType = "Thrust"; // 長矛專屬突刺
+        this.currentAttackType = "Thrust"; // 長矛專屬直刺
       } else if (this.weaponName === "Big Sickle") {
-        if (this.comboCount === 1) this.currentAttackType = "SweepRight";
-        else if (this.comboCount === 2) this.currentAttackType = "DiagonalUp";
-        else this.currentAttackType = "VerticalChop";
+        if (this.comboCount === 1) this.currentAttackType = "SweepRight"; // 鐮刀橫掃
+        else if (this.comboCount === 2) this.currentAttackType = "DiagonalUp"; // 鐮刀上勾
+        else this.currentAttackType = "VerticalChop"; // 鐮刀下劈
       } else if (this.weaponName === "Axe") {
-        if (this.comboCount === 1) this.currentAttackType = "VerticalChop";
-        else if (this.comboCount === 2) this.currentAttackType = "Horizontal";
-        else this.currentAttackType = "DiagonalDown";
+        if (this.comboCount === 1) this.currentAttackType = "VerticalChop"; // 斧頭下劈
+        else if (this.comboCount === 2) this.currentAttackType = "Horizontal"; // 斧頭橫砍
+        else this.currentAttackType = "DiagonalDown"; // 斧頭斜劈
       } else {
         if (this.comboCount === 1) this.currentAttackType = "DiagonalDown";
         else if (this.comboCount === 2) this.currentAttackType = "DiagonalUp";
@@ -288,8 +294,8 @@ class Stickman {
     }
 
     const knockbackDir = this.x > attackerX ? 1 : -1;
-    this.x += 15 * knockbackDir; 
-    this.knockbackTimer = 10;
+    this.x += 20 * knockbackDir; 
+    this.knockbackTimer = 12;
 
     if (this.isDefending) {
       const facing = (attackerX > this.x && this.facing === 1) || (attackerX < this.x && this.facing === -1);
@@ -341,10 +347,10 @@ class Stickman {
     }
   }
 
-  // 修正空中判定
   checkHit(target) {
     if (!this.isAttacking || this.progress < 0.3 || this.progress > 0.8 || this.hasHitThisSwing) return false;
     
+    // 高度判定，防止空中打不到
     const yDist = Math.abs(this.y - target.y);
     if (yDist > 80) return false;
 
@@ -358,7 +364,7 @@ class Stickman {
     return false;
   }
 
-  // ============ 繪製 ============
+  // ============ 核心繪製與動作邏輯 ============
   draw(ctx) {
     const f = this.facing;
     const isHit = this.hitStun > 0;
@@ -377,6 +383,7 @@ class Stickman {
     if (this.isDefending) crouch += 8;
     pelvisY += crouch;
 
+    // 軀幹彎曲
     let torsoAngle = 0;
     if (this.weapon.heavy) torsoAngle = 0.15 * f;
     if (this.isDefending) torsoAngle = -0.3 * f;
@@ -416,6 +423,7 @@ class Stickman {
     const headX = neckX + Math.sin(torsoAngle * 0.5) * this.neckLen;
     const headY = neckY - Math.cos(torsoAngle * 0.5) * this.neckLen;
 
+    // 腿部彎曲
     const legSwing = (Math.abs(this.vx) > 0.5 && !this.isJumping) ? Math.sin(this.walkCycle) * 0.6 : 0;
     let lThighAngle = 0, lShinAngle = 0;
     let rThighAngle = 0, rShinAngle = 0;
@@ -458,6 +466,9 @@ class Stickman {
     const rAnkleX = rKneeX + Math.sin(rThighAngle - rShinAngle) * this.shin * f + rStep;
     const rAnkleY = rKneeY + Math.cos(rThighAngle - rShinAngle) * this.shin;
 
+    // =========================================================
+    // 嚴格區分手臂與武器的角度變化 (核心修改)
+    // =========================================================
     let frontArmAngle = 0, backArmAngle = 0.5, elbowBend = 0.4;
     let weaponAngleOffset = 0; 
     
@@ -494,20 +505,21 @@ class Stickman {
         if (this.progress < 0.3) backArmAngle = lerp(0.5, -2.5, windupT); 
         else if (this.progress < 0.7) backArmAngle = lerp(-2.5, 1.5, strikeT); 
         else backArmAngle = lerp(1.5, 0.5, recoverT);
-        frontArmAngle = 0.5; 
+        frontArmAngle = 0.5; // 前手固定在防禦位置
       } else if (this.currentAttackType === "DualRightSwing") {
         if (this.progress < 0.3) frontArmAngle = lerp(0.2, -2.5, windupT); 
         else if (this.progress < 0.7) frontArmAngle = lerp(-2.5, 1.5, strikeT); 
         else frontArmAngle = lerp(1.5, 0.2, recoverT);
-        backArmAngle = 0.5; 
+        backArmAngle = 0.5; // 後手固定在防禦位置
       } else if (this.currentAttackType === "DualCross") {
         if (this.progress < 0.3) { frontArmAngle = lerp(0.2, -2.5, windupT); backArmAngle = lerp(0.5, 2.5, windupT); }
         else if (this.progress < 0.7) { frontArmAngle = lerp(-2.5, 2.0, strikeT); backArmAngle = lerp(2.5, -2.0, strikeT); }
         else { frontArmAngle = lerp(2.0, 0.2, recoverT); backArmAngle = lerp(-2.0, 0.5, recoverT); }
       }
 
+      // 雙手握持時，後手角度與前手高度同步，但只有微小偏移
       if (this.isTwoHanded) {
-        backArmAngle = frontArmAngle; 
+        backArmAngle = frontArmAngle * 0.8; 
         elbowBend = frontArmAngle * 0.2;
       } else if (!this.isDouble) { 
         backArmAngle = -0.5; 
@@ -516,6 +528,7 @@ class Stickman {
     } else if (this.isDefending) { 
       frontArmAngle = -0.8; elbowBend = 1.8; backArmAngle = 0.8; 
     } else if (Math.abs(this.vx) > 0.5) { 
+      // 移動時，保持手臂穩定（不亂晃）
       if (this.weapon.heavy) { frontArmAngle = 0.4; backArmAngle = 0.4; }
       else { frontArmAngle = 0.2; backArmAngle = -0.2; }
     } else {
@@ -533,19 +546,32 @@ class Stickman {
     const frontHandX = frontElbowX + Math.sin(frontArmAngle + elbowBend) * this.lowerArm;
     const frontHandY = frontElbowY + Math.cos(frontArmAngle + elbowBend) * this.lowerArm;
     
-    const backElbowX = shoulderX - Math.sin(backArmAngle) * this.upperArm * 0.8;
-    const backElbowY = shoulderY + Math.cos(backArmAngle) * this.upperArm * 0.8;
-    const backHandX = backElbowX - Math.sin(backArmAngle + 0.5) * this.lowerArm;
-    const backHandY = backElbowY + Math.cos(backArmAngle + 0.5) * this.lowerArm;
+    // 如果是雙手握持，強制後手座標對齊前手握柄
+    let backElbowX = shoulderX - Math.sin(backArmAngle) * this.upperArm * 0.8;
+    let backElbowY = shoulderY + Math.cos(backArmAngle) * this.upperArm * 0.8;
+    let backHandX = backElbowX - Math.sin(backArmAngle + 0.5) * this.lowerArm;
+    let backHandY = backElbowY + Math.cos(backArmAngle + 0.5) * this.lowerArm;
+
+    if (this.isTwoHanded) {
+      // 強制將左手移到右手的握柄後方 15 像素處
+      backHandX = frontHandX - 15 * f;
+      backHandY = frontHandY + 5;
+    }
 
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = bodyColor;
 
-    // 畫腿與軀幹
+    // 畫後腿
     ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(rHipX, rHipY); ctx.lineTo(rKneeX, rKneeY); ctx.lineTo(rAnkleX, rAnkleY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(rAnkleX, rAnkleY); ctx.lineTo(rAnkleX + 14 * f, rAnkleY); ctx.stroke();
+    
+    // 畫後臂
     ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(shoulderX, shoulderY); ctx.lineTo(backElbowX, backElbowY); ctx.lineTo(backHandX, backHandY); ctx.stroke();
+    
+    // 畫軀幹
     ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(pelvisX, pelvisY); ctx.lineTo(neckX, neckY); ctx.stroke();
+    
+    // 畫前腿
     ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(lHipX, lHipY); ctx.lineTo(lKneeX, lKneeY); ctx.lineTo(lAnkleX, lAnkleY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(lAnkleX, lAnkleY); ctx.lineTo(lAnkleX + 14 * f, lAnkleY); ctx.stroke();
     
@@ -559,6 +585,11 @@ class Stickman {
     // ================= 武器繪製 =================
     const drawWeapon = (hx, hy, armAngle, isBackHand = false) => {
       let wAngle = armAngle + weaponAngleOffset;
+      // 限制武器角度偏移在 30度(0.5 rad) 以內，避免武器亂轉
+      if (Math.abs(weaponAngleOffset) > 0.5) {
+          wAngle = armAngle + 0.5 * Math.sign(weaponAngleOffset);
+      }
+
       if (this.isDefending) wAngle = Math.PI / 2 * f;
 
       ctx.save();
@@ -569,29 +600,31 @@ class Stickman {
       const L = this.weapon.len;
       const w = this.weapon.width;
 
+      // 殘影特效
       if (this.isAttacking && this.progress > 0.3 && this.progress < 0.7 && !isBackHand) {
         ctx.fillStyle = `rgba(255, 255, 255, 0.3)`;
         ctx.beginPath(); ctx.moveTo(0, 0);
-        const trailStart = this.currentAttackType.includes("Horizontal") || this.currentAttackType.includes("Sweep") ? -2.0 : -0.8;
-        const trailEnd = this.currentAttackType.includes("Horizontal") || this.currentAttackType.includes("Sweep") ? 2.0 : 0.8;
+        const trailStart = this.currentAttackType.includes("Horizontal") || this.currentAttackType.includes("Sweep") ? -1.5 : -0.5;
+        const trailEnd = this.currentAttackType.includes("Horizontal") || this.currentAttackType.includes("Sweep") ? 1.5 : 0.5;
         ctx.arc(0, 0, L, trailStart, trailEnd); ctx.fill();
       }
       
       ctx.fillStyle = this.weapon.color;
       ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
 
+      // 嚴格依照圖 2 繪製武器形狀
       if (this.weaponName === 'Sword') {
         ctx.beginPath(); ctx.rect(-8 * dir, -w/2, 16 * dir, w); ctx.fill();
         ctx.beginPath(); ctx.rect(8 * dir, -14, 8 * dir, 28); ctx.fill();
         ctx.beginPath(); ctx.moveTo(16 * dir, -w/2); ctx.lineTo(L * dir, -w/4); ctx.lineTo(L * dir + 20 * dir, 0); ctx.lineTo(L * dir, w/4); ctx.lineTo(16 * dir, w/2); ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (this.weaponName === 'Axe') {
+        // 斧頭：木柄 + 半月刃
         ctx.beginPath(); ctx.rect(-8 * dir, -w/4, L * dir, w/2); ctx.fillStyle = "#2b1d14"; ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.rect((L - 25) * dir, -w/2, 15 * dir, w); ctx.fillStyle = "#444"; ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo((L - 10) * dir, -w/2); ctx.quadraticCurveTo((L + 35) * dir, -w*1.5, (L + 25) * dir, -w*2); ctx.quadraticCurveTo((L + 50) * dir, 0, (L + 25) * dir, w*2); ctx.quadraticCurveTo((L + 35) * dir, w*1.5, (L - 10) * dir, w/2); ctx.closePath(); ctx.fillStyle = "#222"; ctx.fill(); ctx.stroke();
       } else if (this.weaponName === 'Big Sickle') {
-        // 修正鐮刀刃的弧度，改為向上揚起
+        // 鐮刀：木柄 + 向上彎曲的紅色刀刃
         ctx.beginPath(); ctx.moveTo(-10 * dir, -w/2); ctx.quadraticCurveTo((L*0.3) * dir, -w*1.5, (L*0.6) * dir, 0); ctx.quadraticCurveTo((L*0.8) * dir, w*1.5, L * dir, 0); ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = w; ctx.stroke();
-        // 紅色刀刃向上彎曲
         ctx.beginPath(); ctx.moveTo(L * dir, 0); ctx.quadraticCurveTo((L + 20) * dir, 30, (L + 60) * dir, 20); ctx.quadraticCurveTo((L + 40) * dir, 10, (L - 10) * dir, 10); ctx.closePath(); ctx.fillStyle = "#8B0000"; ctx.fill(); ctx.strokeStyle = "#400"; ctx.stroke();
       } else if (this.weaponName === 'Spear') {
         ctx.beginPath(); ctx.rect(-10 * dir, -w/2, L * dir, w); ctx.fill();
@@ -615,7 +648,7 @@ class Stickman {
     }
     drawWeapon(frontHandX, frontHandY, frontArmAngle, false);
 
-    // 雙手握持重疊視覺
+    // 雙手握持時的握柄重疊視覺 (畫在手臂之後，確保雙手握住)
     if (this.isTwoHanded && !this.isDouble) {
         ctx.save();
         ctx.translate(backHandX, backHandY);
@@ -768,6 +801,18 @@ function loop() {
   p1.update();
   if (frameCount % 10 === 0) aiUpdate();
   p2.update();
+
+  // 剛體推擠碰撞 (防止穿模)
+  if (Math.abs(p1.x - p2.x) < 50) {
+      let overlap = 50 - Math.abs(p1.x - p2.x);
+      if (p1.x < p2.x) {
+          p1.x -= overlap / 2;
+          p2.x += overlap / 2;
+      } else {
+          p1.x += overlap / 2;
+          p2.x -= overlap / 2;
+      }
+  }
 
   let isClash = false;
   if (p1.isAttacking && p2.isAttacking && p1.progress > 0.3 && p1.progress < 0.7 && p2.progress > 0.3 && p2.progress < 0.7) {
